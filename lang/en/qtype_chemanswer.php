@@ -63,10 +63,11 @@ $string['key_duplicate'] = 'The same substance appears more than once.';
 $string['key_line'] = 'Line {$a->line} ({$a->equation}): {$a->problems}';
 $string['key_not_balanced'] = 'The key is not balanced.';
 $string['key_not_lowest'] = 'The key is not in lowest whole-number coefficients.';
+$string['key_other_reactants'] = 'The other accepted equation has different reactants.';
 $string['key_repeated'] = 'Same as line {$a}.';
 $string['key_unreadable'] = 'The key could not be read: {$a}';
 $string['keyequation'] = 'Answers (one equation per line)';
-$string['keyequation_help'] = 'One balanced equation per line, for example "H2SO4 + Ca(OH)2 -> CaSO4 + 2 H2O". Each student gets one line at random, like the random versions of a Formulas question. For no reaction, type the reactants, an arrow and NR, for example "Ag + HCl -> NR". Type chemistry as plain text (H2O, SO4^2-).
+$string['keyequation_help'] = 'One balanced equation per line, for example "H2SO4 + Ca(OH)2 -> CaSO4 + 2 H2O". Each student gets one line at random, like the random versions of a Formulas question. For no reaction, type the reactants, an arrow and NR, for example "Ag + HCl -> NR". Type chemistry as plain text (H2O, SO4^2-). If two answers are right, join both equations with "or", for example "Fe + CuCl2 -> FeCl2 + Cu or 2 Fe + 3 CuCl2 -> 2 FeCl3 + 3 Cu". The first one is shown as the right answer.
 
 Optional: add " | " and a note after the equation; {note} in the question text or general feedback shows it. You can also use {reactants}, {products} and {equation}, which show the chosen version. Lines starting with # are ignored.';
 $string['keyheader'] = 'Answer';

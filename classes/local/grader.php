@@ -53,14 +53,23 @@ class grader {
     /** @var array Settings, see DEFAULTS. */
     protected array $opt;
 
+    /** @var grader[] One grader per other equation that is accepted too ("... or ..."). */
+    protected array $others = [];
+
     /**
      * Constructor.
      *
-     * @param string $key the answer, e.g. "H2SO4 + Ca(OH)2 → CaSO4 + 2 H2O", or "Ag + HCl → NR"
+     * @param string $key the answer, e.g. "H2SO4 + Ca(OH)2 → CaSO4 + 2 H2O", or "Ag + HCl → NR";
+     *        several accepted equations are joined with " or ", e.g. "Fe + CuCl2 → FeCl2 + Cu or 2 Fe + 3 CuCl2 → 2 FeCl3 + 3 Cu"
      * @param array $options see DEFAULTS
      */
     public function __construct(string $key, array $options = []) {
         $this->opt = $options + self::DEFAULTS;
+        $equations = self::alternatives($key);
+        $key = array_shift($equations);
+        foreach ($equations as $equation) {
+            $this->others[] = new self($equation, $options);
+        }
         $parts = explode('→', parser::tidy($key));
         if (count($parts) !== 2) {
             throw new parse_exception('arrow', $key);
@@ -70,13 +79,23 @@ class grader {
     }
 
     /**
+     * The accepted equations of a key: "A → B or C → D" gives both, the main one first.
+     *
+     * @param string $key
+     * @return string[]
+     */
+    public static function alternatives(string $key): array {
+        return array_map('trim', preg_split('/\s+or\s+/i', $key));
+    }
+
+    /**
      * Is this "no reaction"?
      *
      * @param string $s
      * @return bool
      */
     public static function is_nr(string $s): bool {
-        return in_array(strtolower(preg_replace('/[\s.]/', '', $s)), ['nr', 'noreaction'], true);
+        return in_array(strtolower(preg_replace('/[\s.\/]/', '', $s)), ['nr', 'noreaction'], true);
     }
 
     /**
@@ -86,6 +105,13 @@ class grader {
      */
     public function key_problems(): array {
         $out = [];
+        $reactants = fn(grader $g) => array_map(fn($t) => $t['formula']['norm'], $g->key['left']);
+        foreach ($this->others as $other) {
+            $out = array_merge($out, $other->key_problems());
+            if ($reactants($other) !== $reactants($this)) {
+                $out[] = ['code' => 'key_other_reactants'];
+            }
+        }
         if ($this->key['nr']) {
             return $out;
         }
@@ -115,6 +141,23 @@ class grader {
      *         'spots' => [i => right|wrong|extra|invalid|duplicate]]
      */
     public function grade(array $response): array {
+        $best = $this->grade_one($response);
+        foreach ($this->others as $other) {
+            $result = $other->grade_one($response);
+            if ($result['fraction'] > $best['fraction']) {
+                $best = $result;
+            }
+        }
+        return $best;
+    }
+
+    /**
+     * Grades a response against one equation of the key.
+     *
+     * @param array $response see grade()
+     * @return array see grade()
+     */
+    protected function grade_one(array $response): array {
         $codes = [];
         $spots = [];
         $prods = $response['products'] ?? [];

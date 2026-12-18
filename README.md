@@ -34,6 +34,8 @@ A Moodle question type where students type chemistry, and it is graded as chemis
 
 One field holds the whole balanced equation, for example `H2SO4 + Ca(OH)2 -> CaSO4 + 2 H2O`. For no reaction, use `Ag + HCl -> NR`. The reactants students see come from its left side. The edit form refuses a key that isn't balanced, isn't in lowest terms, or has a substance in it twice.
 
+If two answers are right (Fe can form Fe^2+ or Fe^3+), join the equations with `or`: `Fe + CuCl2 -> FeCl2 + Cu or 2 Fe + 3 CuCl2 -> 2 FeCl3 + 3 Cu`. Either one gets full marks, and the first is shown as the right answer.
+
 ## Requirements
 
 Moodle 5.2 or 5.3. filter_chemformula is recommended.

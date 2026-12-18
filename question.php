@@ -74,6 +74,7 @@ class qtype_chemanswer_question extends question_graded_automatically {
     /**
      * The versions: one per non-empty line of the key, "equation" or "equation | note".
      *
+     * An equation may be followed by " or " and another accepted equation with the same reactants.
      * Lines starting with # are comments.
      *
      * @param string $keytext the stored key text
@@ -156,7 +157,7 @@ class qtype_chemanswer_question extends question_graded_automatically {
      */
     public function get_key(): array {
         if ($this->parsedkey === null) {
-            $parts = explode('→', parser::tidy($this->get_version()['equation']));
+            $parts = explode('→', parser::tidy(grader::alternatives($this->get_version()['equation'])[0]));
             $nr = grader::is_nr($parts[1] ?? '');
             $right = $nr ? [] : parser::side($parts[1] ?? '');
             $this->parsedkey = ['left' => parser::side($parts[0]), 'right' => $right, 'nr' => $nr];

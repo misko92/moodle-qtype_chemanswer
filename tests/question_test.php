@@ -135,4 +135,21 @@ final class question_test extends \advanced_testcase {
         $this->assertEquals(['HNO3', 'Ca(OH)2'], $q2->get_reactants());
         $this->assertEquals(['r0' => '2', 'r1' => '1', 'products' => 'Ca(NO3)2 + 2 H2O'], $q2->get_correct_response());
     }
+
+    /**
+     * Two accepted equations: either one gets full marks, the first is shown as the right answer.
+     */
+    public function test_accepted_alternative(): void {
+        $key = 'Fe + CuCl2 → FeCl2 + Cu or 2 Fe + 3 CuCl2 → 2 FeCl3 + 3 Cu';
+        $g = new local\grader($key, ['balance' => true]);
+        $this->assertSame([], $g->key_problems());
+        $this->assertEquals(1.0, $g->grade(['reactants' => ['', ''], 'products' => 'Cu + FeCl2'])['fraction']);
+        $this->assertEquals(1.0, $g->grade(['reactants' => ['2', '3'], 'products' => '2 FeCl3 + 3 Cu'])['fraction']);
+        $this->assertEquals(0.5, $g->grade(['reactants' => ['', ''], 'products' => 'FeCl3 + Cu'])['fraction']);
+        $this->assertEquals(0.25, $g->grade(['reactants' => ['', ''], 'products' => 'FeCl4 + Cu'])['fraction']);
+        $bad = new local\grader('Fe + CuCl2 → FeCl2 + Cu or Zn + CuCl2 → ZnCl2 + Cu', ['balance' => true]);
+        $this->assertSame('key_other_reactants', $bad->key_problems()[0]['code']);
+        $nr = new local\grader('Ag + HCl → NR', ['balance' => false]);
+        $this->assertEquals(1.0, $nr->grade(['products' => 'N/R'])['fraction']);
+    }
 }

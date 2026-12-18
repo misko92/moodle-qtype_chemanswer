@@ -63,10 +63,11 @@ $string['key_duplicate'] = 'La misma sustancia aparece más de una vez.';
 $string['key_line'] = 'Línea {$a->line} ({$a->equation}): {$a->problems}';
 $string['key_not_balanced'] = 'La respuesta no está balanceada.';
 $string['key_not_lowest'] = 'La respuesta no tiene los coeficientes enteros más pequeños.';
+$string['key_other_reactants'] = 'La otra ecuación aceptada tiene reactivos diferentes.';
 $string['key_repeated'] = 'Igual que la línea {$a}.';
 $string['key_unreadable'] = 'No se pudo leer la respuesta: {$a}';
 $string['keyequation'] = 'Respuestas (una ecuación por línea)';
-$string['keyequation_help'] = 'Una ecuación balanceada por línea, por ejemplo "H2SO4 + Ca(OH)2 -> CaSO4 + 2 H2O". Cada estudiante recibe una línea al azar, como las versiones aleatorias de una pregunta Formulas. Si no hay reacción, escribe los reactivos, una flecha y NR, por ejemplo "Ag + HCl -> NR". Escribe la química como texto simple (H2O, SO4^2-).
+$string['keyequation_help'] = 'Una ecuación balanceada por línea, por ejemplo "H2SO4 + Ca(OH)2 -> CaSO4 + 2 H2O". Cada estudiante recibe una línea al azar, como las versiones aleatorias de una pregunta Formulas. Si no hay reacción, escribe los reactivos, una flecha y NR, por ejemplo "Ag + HCl -> NR". Escribe la química como texto simple (H2O, SO4^2-). Si hay dos respuestas correctas, une las dos ecuaciones con "or", por ejemplo "Fe + CuCl2 -> FeCl2 + Cu or 2 Fe + 3 CuCl2 -> 2 FeCl3 + 3 Cu". La primera se muestra como la respuesta correcta.
 
 Opcional: agrega " | " y una nota después de la ecuación; {note} en el texto de la pregunta o en la retroalimentación general la muestra. También puedes usar {reactants}, {products} y {equation}, que muestran la versión elegida. Las líneas que empiezan con # se ignoran.';
 $string['keyheader'] = 'Respuesta';
