@@ -158,11 +158,12 @@ class qtype_chemanswer_question extends question_graded_automatically {
 
     #[\Override]
     public function is_same_response(array $prevresponse, array $newresponse) {
-        return question_utils::arrays_same_at_keys_missing_is_blank(
-            $prevresponse,
-            $newresponse,
-            array_keys($this->get_expected_data())
-        );
+        foreach (array_keys($this->get_expected_data()) as $key) {
+            if (!question_utils::arrays_same_at_key_missing_is_blank($prevresponse, $newresponse, $key)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     #[\Override]
