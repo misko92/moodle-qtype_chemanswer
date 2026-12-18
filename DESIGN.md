@@ -88,4 +88,13 @@ A Moodle question can't change type in a new version, so converted questions are
 ## Decisions (user, 2026-12-17)
 - A blank coefficient counts as 1 (default; no "must type 1" needed for new questions).
 - Partial credit as proposed: 50% species / 50% coefficients; balanced-but-not-lowest gets half of the coefficient half.
-- Input: ONE answer box per side instead of one box per product (student types e.g. "CaSO4 + 2 H2O"). Pending: whether the box holds the products only (reactant coefficients separate) or the whole equation.
+- Input: layout A, chosen by the user. Each reactant has a coefficient box, and ONE box holds the whole product side ("CaSO4 + 2 H2O", products in any order). A whole-equation box (layout B) may come later for AP.
+
+## As built (v0.1.0, 2026-12-17)
+- Data model: one row per question in `qtype_chemanswer_options`:
+  - `keyequation`: the whole balanced key, or `… → NR`. The reactants come from its left side.
+  - `balance`, `speciesweight`, `notlowestcredit`, `showhints`.
+  - The standard combined-feedback columns.
+  - All columns are in `extra_question_fields()`, so core's extrafields backup/restore covers them.
+- Response fields: `r0..rN` (reactant coefficients, only in balance mode with a reaction) and `products`.
+- No `extraspots` or `blankisone` columns: one product box makes spots unnecessary, and a blank always means 1 (user decision).

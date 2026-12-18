@@ -1,0 +1,118 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace qtype_chemanswer;
+
+use question_state;
+use test_question_maker;
+
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
+
+/**
+ * Unit tests for the Chemistry answer question definition class.
+ *
+ * @package    qtype_chemanswer
+ * @copyright  2026 Lukasz Miskowicz
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \qtype_chemanswer_question
+ */
+final class question_test extends \advanced_testcase {
+    /**
+     * Responses to the neutralization H2SO4 + Ca(OH)2 → CaSO4 + 2 H2O and their marks.
+     *
+     * @return array
+     */
+    public static function neutralization_provider(): array {
+        return [
+            'right, any order, blanks are 1' => [['r0' => '', 'r1' => '', 'products' => '2 H2O + CaSO4'], 1.0],
+            'right, 1 typed, no spaces' => [['r0' => '1', 'r1' => '1', 'products' => 'CaSO4+2H2O'], 1.0],
+            'products right, not balanced' => [['r0' => '', 'r1' => '', 'products' => 'CaSO4 + H2O'], 0.5],
+            'balanced, not lowest terms' => [['r0' => '2', 'r1' => '2', 'products' => '2 CaSO4 + 4 H2O'], 0.75],
+            'one product missing' => [['r0' => '', 'r1' => '', 'products' => 'CaSO4'], 0.25],
+            'water typed twice' => [['r0' => '', 'r1' => '', 'products' => 'H2O + H2O'], 0.25],
+            'nothing right' => [['r0' => '', 'r1' => '', 'products' => 'CaO + SO3'], 0.0],
+        ];
+    }
+
+    /**
+     * Grading of the neutralization.
+     *
+     * @dataProvider neutralization_provider
+     * @param array $response
+     * @param float $fraction
+     */
+    public function test_grade_neutralization(array $response, float $fraction): void {
+        $q = test_question_maker::make_question('chemanswer', 'neutralization');
+        [$got, $state] = $q->grade_response($response);
+        $this->assertEqualsWithDelta($fraction, $got, 1e-6);
+        $this->assertEquals(question_state::graded_state_for_fraction($fraction), $state);
+    }
+
+    public function test_feedback_codes(): void {
+        $q = test_question_maker::make_question('chemanswer', 'neutralization');
+        $codes = array_column($q->grade_details(['products' => 'CaSO4 + H2O'])['codes'], 'code');
+        $this->assertContains('not_balanced', $codes);
+        $codes = array_column($q->grade_details(['r0' => '2', 'r1' => '2', 'products' => '2 CaSO4 + 4 H2O'])['codes'], 'code');
+        $this->assertContains('not_lowest_terms', $codes);
+    }
+
+    public function test_products_only(): void {
+        $q = test_question_maker::make_question('chemanswer', 'singlereplacement');
+        $this->assertFalse($q->has_reactant_boxes());
+        $this->assertEquals(['products' => PARAM_RAW_TRIMMED], $q->get_expected_data());
+        $this->assertEqualsWithDelta(1.0, $q->grade_response(['products' => 'Cu + ZnSO4'])[0], 1e-6);
+        $this->assertEqualsWithDelta(1.0, $q->grade_response(['products' => '2 ZnSO4 + Cu'])[0], 1e-6);
+        $this->assertEqualsWithDelta(0.5, $q->grade_response(['products' => 'ZnSO4'])[0], 1e-6);
+        $this->assertEqualsWithDelta(0.0, $q->grade_response(['products' => 'NR'])[0], 1e-6);
+    }
+
+    public function test_no_reaction(): void {
+        $q = test_question_maker::make_question('chemanswer', 'noreaction');
+        $this->assertEqualsWithDelta(1.0, $q->grade_response(['products' => 'nr'])[0], 1e-6);
+        $this->assertEqualsWithDelta(0.0, $q->grade_response(['products' => 'AgCl + H2'])[0], 1e-6);
+        $this->assertEquals(['products' => 'NR'], $q->get_correct_response());
+    }
+
+    public function test_correct_response_and_summary(): void {
+        $q = test_question_maker::make_question('chemanswer', 'neutralization');
+        $right = $q->get_correct_response();
+        $this->assertEquals(['r0' => '1', 'r1' => '1', 'products' => 'CaSO4 + 2 H2O'], $right);
+        $this->assertEqualsWithDelta(1.0, $q->grade_response($right)[0], 1e-6);
+        $this->assertEquals('1 H2SO4 + 1 Ca(OH)2 → CaSO4 + 2 H2O', $q->summarise_response($right));
+        $this->assertEquals('H2SO4 + Ca(OH)2 → CaSO4', $q->summarise_response(['products' => 'CaSO4']));
+        $this->assertNull($q->summarise_response(['r0' => '2']));
+        $this->assertEquals('H2SO4 + Ca(OH)2 → CaSO4 + 2 H2O', $q->get_right_answer_summary());
+    }
+
+    public function test_completeness_and_same_response(): void {
+        $q = test_question_maker::make_question('chemanswer', 'neutralization');
+        $this->assertFalse($q->is_complete_response(['r0' => '1', 'products' => ' ']));
+        $this->assertTrue($q->is_complete_response(['products' => 'CaSO4']));
+        $this->assertNotEmpty($q->get_validation_error([]));
+        $this->assertTrue($q->is_same_response(['products' => 'CaSO4'], ['products' => 'CaSO4', 'r0' => '']));
+        $this->assertFalse($q->is_same_response(['products' => 'CaSO4'], ['products' => 'CaSO4', 'r0' => '2']));
+    }
+
+    public function test_classify_response(): void {
+        $q = test_question_maker::make_question('chemanswer', 'neutralization');
+        $c = $q->classify_response(['products' => 'CaSO4 + H2O']);
+        $this->assertEquals('partial', $c[$q->id]->responseclassid);
+        $this->assertEqualsWithDelta(0.5, $c[$q->id]->fraction, 1e-6);
+    }
+}

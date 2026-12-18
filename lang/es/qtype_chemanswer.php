@@ -1,0 +1,83 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Strings for the Chemistry answer question type.
+ *
+ * @package    qtype_chemanswer
+ * @category   string
+ * @copyright  2026 Lukasz Miskowicz
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+defined('MOODLE_INTERNAL') || die();
+
+$string['balance'] = 'Coeficientes';
+$string['balance_help'] = 'Balancear la ecuación: los estudiantes escriben un coeficiente para cada reactivo y los coeficientes en la casilla de productos, y se califican los coeficientes. Solo productos: no hay casillas para los reactivos y solo se califican los productos (para preguntas de "predice los productos").';
+$string['balanceno'] = 'Solo productos (sin balancear)';
+$string['balanceyes'] = 'Balancear la ecuación';
+$string['chargeleftright'] = 'carga: {$a->left} a la izquierda, {$a->right} a la derecha';
+$string['coefficientfor'] = 'Coeficiente de {$a}';
+$string['correctanswer'] = 'Correcto';
+$string['correctansweris'] = 'La respuesta correcta es: {$a}';
+$string['countleftright'] = '{$a->element}: {$a->left} a la izquierda, {$a->right} a la derecha';
+$string['hint_blank'] = 'Escribe los productos.';
+$string['hint_case_error'] = '{$a->input}: revisa las mayúsculas. Cada símbolo de elemento empieza con mayúscula (Co es cobalto, CO es monóxido de carbono).';
+$string['hint_charge_not_neutral'] = '{$a->input}: las cargas de los iones no suman cero. Revisa los subíndices.';
+$string['hint_coefficient_missing'] = 'Escribe un coeficiente para cada sustancia, incluso 1.';
+$string['hint_diatomic_hint'] = '{$a->input}: este elemento es diatómico. Escríbelo como {$a->expected}.';
+$string['hint_duplicate'] = '{$a->input} está escrito más de una vez.';
+$string['hint_extra_species'] = 'Hay más productos de los que debería haber.';
+$string['hint_invalid'] = '{$a->input} no se pudo leer como fórmula.';
+$string['hint_invalid_brackets'] = '{$a->input}: los paréntesis no coinciden.';
+$string['hint_invalid_case'] = '{$a->input}: revisa las mayúsculas. Cada símbolo de elemento empieza con mayúscula.';
+$string['hint_invalid_charge'] = '{$a->input}: escribe las cargas así: <code>SO4^2-</code> o <code>Na^+</code>.';
+$string['hint_invalid_coefficient'] = '{$a->input} no es un coeficiente entero.';
+$string['hint_invalid_element'] = '{$a->input}: no hay ningún elemento con ese símbolo.';
+$string['hint_invalid_empty'] = 'Hay un producto vacío entre dos signos +.';
+$string['hint_invalid_syntax'] = '{$a->input} no se pudo leer como fórmula.';
+$string['hint_missing_parentheses'] = '{$a->input}: un ion poliatómico con subíndice necesita paréntesis.';
+$string['hint_missing_species'] = 'Falta al menos un producto o hay uno incorrecto.';
+$string['hint_not_balanced'] = 'La ecuación no está balanceada ({$a->counts}).';
+$string['hint_not_lowest_terms'] = 'La ecuación está balanceada, pero todos los coeficientes se pueden dividir entre {$a->factor}. Usa los números enteros más pequeños.';
+$string['hint_not_nr'] = 'Esta reacción sí ocurre. Escribe sus productos.';
+$string['hint_should_be_nr'] = 'Revisa si esta reacción ocurre.';
+$string['hint_written_differently'] = '{$a->input} tiene los átomos correctos, pero la fórmula no está escrita de la forma habitual.';
+$string['hint_wrong_species'] = '{$a->input} no es uno de los productos.';
+$string['instructionsbalance'] = 'Escribe un coeficiente en cada casilla (déjala vacía para 1) y luego escribe todos los productos con sus coeficientes, separados por signos +, en cualquier orden.';
+$string['instructionsproducts'] = 'Escribe todos los productos separados por signos +, en cualquier orden. Si no hay reacción, escribe NR.';
+$string['key_duplicate'] = 'La misma sustancia aparece más de una vez.';
+$string['key_not_balanced'] = 'La respuesta no está balanceada.';
+$string['key_not_lowest'] = 'La respuesta no tiene los coeficientes enteros más pequeños.';
+$string['key_unreadable'] = 'No se pudo leer la respuesta: {$a}';
+$string['keyequation'] = 'Respuesta (ecuación completa)';
+$string['keyequation_help'] = 'La respuesta completa, por ejemplo "H2SO4 + Ca(OH)2 -> CaSO4 + 2 H2O". Los reactivos que ven los estudiantes salen del lado izquierdo. Si no hay reacción, escribe los reactivos, una flecha y NR, por ejemplo "Ag + HCl -> NR". Escribe la química como texto simple (H2O, SO4^2-).';
+$string['keyheader'] = 'Respuesta';
+$string['notlowestcredit'] = 'Crédito si está balanceada pero no con los números más pequeños';
+$string['notlowestcredit_help'] = 'Parte de la nota de los coeficientes para una ecuación bien balanceada cuyos coeficientes se podrían dividir todos entre el mismo número.';
+$string['pleasetypeproducts'] = 'Escribe los productos.';
+$string['pluginname'] = 'Respuesta química';
+$string['pluginname_help'] = 'Los estudiantes escriben química y se califica como química: productos en cualquier orden, balanceo revisado, crédito parcial y pistas sobre errores comunes al escribir.';
+$string['pluginnameadding'] = 'Agregando una pregunta de Respuesta química';
+$string['pluginnameediting'] = 'Editando una pregunta de Respuesta química';
+$string['pluginnamesummary'] = 'Los estudiantes completan una ecuación química: coeficientes para los reactivos dados y todo el lado de los productos escrito en una casilla, en cualquier orden. Se califica por la química, con crédito parcial y pistas.';
+$string['privacy:metadata'] = 'El tipo de pregunta Respuesta química no guarda datos personales.';
+$string['productsbox'] = 'Productos';
+$string['showhints'] = 'Mostrar pistas de escritura';
+$string['showhints_help'] = 'Después de un intento, muestra pistas específicas como "no está balanceada", "revisa las mayúsculas" o "este elemento es diatómico".';
+$string['speciesweight'] = 'Parte de la nota por los productos correctos';
+$string['speciesweight_help'] = 'El resto de la nota es por los coeficientes. Los coeficientes solo dan crédito cuando todos los productos son correctos.';
+$string['yields'] = 'produce';

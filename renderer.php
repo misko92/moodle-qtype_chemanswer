@@ -1,0 +1,163 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Renderer for the Chemistry answer question type.
+ *
+ * @package    qtype_chemanswer
+ * @copyright  2026 Lukasz Miskowicz
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+/**
+ * Shows the equation line: a coefficient box before each reactant, the arrow, then one box for the product side.
+ *
+ * @copyright  2026 Lukasz Miskowicz
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
+    #[\Override]
+    public function formulation_and_controls(question_attempt $qa, question_display_options $options) {
+        /** @var qtype_chemanswer_question $question */
+        $question = $qa->get_question();
+        $response = $qa->get_last_qt_data();
+        $chem = fn(string $t) => $question->format_text(s($t), FORMAT_HTML, $qa, 'question', 'questiontext', $question->id);
+
+        $parts = [];
+        foreach ($question->get_reactants() as $i => $formula) {
+            $bit = '';
+            if ($question->has_reactant_boxes()) {
+                $name = $qa->get_qt_field_name('r' . $i);
+                $attr = ['type' => 'text', 'name' => $name, 'id' => $name, 'value' => $response['r' . $i] ?? '',
+                    'size' => 2, 'inputmode' => 'numeric', 'autocomplete' => 'off', 'spellcheck' => 'false',
+                    'class' => 'form-control d-inline-block qtype_chemanswer_coef',
+                    'aria-label' => get_string('coefficientfor', 'qtype_chemanswer', $formula)];
+                if ($options->readonly) {
+                    $attr['readonly'] = 'readonly';
+                }
+                $bit .= html_writer::empty_tag('input', $attr) . ' ';
+            }
+            $bit .= html_writer::span($chem($formula), 'qtype_chemanswer_formula');
+            $parts[] = html_writer::span($bit, 'qtype_chemanswer_term');
+        }
+
+        $name = $qa->get_qt_field_name('products');
+        $attr = ['type' => 'text', 'name' => $name, 'id' => $name, 'value' => $response['products'] ?? '',
+            'size' => 30, 'autocomplete' => 'off', 'autocapitalize' => 'off', 'autocorrect' => 'off', 'spellcheck' => 'false',
+            'class' => 'form-control d-inline-block qtype_chemanswer_products',
+            'aria-label' => get_string('productsbox', 'qtype_chemanswer')];
+        if ($options->readonly) {
+            $attr['readonly'] = 'readonly';
+        }
+        $feedbackimg = '';
+        if ($options->correctness && $question->is_complete_response($response)) {
+            $fraction = $question->grade_details($response)['fraction'];
+            $attr['class'] .= ' ' . $this->feedback_class($fraction);
+            $feedbackimg = $this->feedback_image($fraction);
+        }
+        $line = implode(' <span class="qtype_chemanswer_plus">+</span> ', $parts)
+            . ' <span class="qtype_chemanswer_arrow" aria-label="' . s(get_string('yields', 'qtype_chemanswer')) . '">→</span> '
+            . html_writer::empty_tag('input', $attr) . $feedbackimg;
+
+        $out = html_writer::tag('div', $question->format_questiontext($qa), ['class' => 'qtext']);
+        $out .= html_writer::start_tag('div', ['class' => 'ablock']);
+        $out .= html_writer::div($line, 'qtype_chemanswer_equation');
+        $out .= html_writer::div(get_string(
+            $question->has_reactant_boxes() ? 'instructionsbalance' : 'instructionsproducts',
+            'qtype_chemanswer'
+        ), 'qtype_chemanswer_instructions form-text text-muted');
+        $out .= html_writer::end_tag('div');
+        if ($qa->get_state() == question_state::$invalid) {
+            $out .= html_writer::div($question->get_validation_error($response), 'validationerror');
+        }
+        return $out;
+    }
+
+    #[\Override]
+    public function specific_feedback(question_attempt $qa) {
+        /** @var qtype_chemanswer_question $question */
+        $question = $qa->get_question();
+        $response = $qa->get_last_qt_data();
+        $out = '';
+        if ($question->showhints && $question->is_complete_response($response)) {
+            $lines = $this->hint_lines($question->grade_details($response)['codes']);
+            if ($lines) {
+                $items = array_map(fn($l) => html_writer::tag('li', $question->format_text(
+                    $l,
+                    FORMAT_HTML,
+                    $qa,
+                    'question',
+                    'questiontext',
+                    $question->id
+                )), $lines);
+                $out .= html_writer::tag('ul', implode('', $items), ['class' => 'qtype_chemanswer_hints']);
+            }
+        }
+        return $out . $this->combined_feedback($qa);
+    }
+
+    /**
+     * Turns the grader's feedback codes into sentences.
+     *
+     * @param array $codes [['code' => ..., 'a' => [...]], ...]
+     * @return string[] HTML-safe sentences
+     */
+    public function hint_lines(array $codes): array {
+        $sm = get_string_manager();
+        $out = [];
+        $haspointer = in_array('case_error', array_column($codes, 'code'), true);
+        foreach ($codes as $c) {
+            if ($haspointer && $c['code'] === 'invalid_case') {
+                continue; // The more specific case_error hint says it better.
+            }
+            $a = $c['a'] ?? [];
+            $id = 'hint_' . $c['code'];
+            if ($c['code'] === 'not_balanced') {
+                $bits = [];
+                foreach ($a['off'] ?? [] as $el => [$l, $r]) {
+                    $bits[] = get_string('countleftright', 'qtype_chemanswer', ['element' => $el, 'left' => $l, 'right' => $r]);
+                }
+                if (($a['charge'][0] ?? 0) !== ($a['charge'][1] ?? 0)) {
+                    $charge = ['left' => $a['charge'][0], 'right' => $a['charge'][1]];
+                    $bits[] = get_string('chargeleftright', 'qtype_chemanswer', $charge);
+                }
+                $a = ['counts' => implode('; ', $bits)];
+            } else {
+                $a = array_map(fn($v) => is_scalar($v) ? s((string)$v) : '', $a);
+            }
+            if (!$sm->string_exists($id, 'qtype_chemanswer')) {
+                $id = str_starts_with($c['code'], 'invalid_') ? 'hint_invalid' : 'hint_wrong_species';
+            }
+            $out[] = get_string($id, 'qtype_chemanswer', (object)$a);
+        }
+        return array_values(array_unique($out));
+    }
+
+    #[\Override]
+    public function correct_response(question_attempt $qa) {
+        /** @var qtype_chemanswer_question $question */
+        $question = $qa->get_question();
+        $text = $question->format_text(
+            s($question->get_right_answer_summary()),
+            FORMAT_HTML,
+            $qa,
+            'question',
+            'questiontext',
+            $question->id
+        );
+        return get_string('correctansweris', 'qtype_chemanswer', $text);
+    }
+}

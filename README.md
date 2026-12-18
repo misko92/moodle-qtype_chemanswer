@@ -1,0 +1,43 @@
+# Chemistry answer question type (qtype_chemanswer)
+
+A Moodle question type where students type chemistry, and it is graded as chemistry rather than as text.
+
+## What students see
+
+```
+[ ] H2SO4 + [ ] Ca(OH)2 → [ CaSO4 + 2 H2O        ]
+```
+
+- Each reactant has a coefficient box. A blank box counts as 1.
+- One box holds the whole product side, products in any order, separated by `+`.
+- Chemistry is typed as plain text (H2O, Ca(OH)2, SO4^2-). filter_chemformula shows the reactants, the answer and the hints with proper subscripts.
+- **Products only** questions (predict the products, no balancing) have no reactant boxes. For no-reaction questions the answer is `NR`.
+
+## Grading
+
+- Products are matched to the key in any order. A product typed twice counts once and is flagged.
+- **Balance mode:**
+  - The products and the coefficients share the mark (50/50 by default).
+  - Coefficients count only once every product is right.
+  - A balanced equation that isn't in lowest terms gets part of the coefficient share (50% by default).
+- **Hints after an attempt** (English, Spanish, Mexican Spanish):
+  - not balanced, with atom counts;
+  - not in lowest terms;
+  - capital-letter slips (Co / CO);
+  - missing parentheses;
+  - diatomic elements written as single atoms;
+  - ionic formulas whose charges don't add to zero;
+  - a product typed twice, a missing product or an extra product.
+- P and S are ordinary single-atom elements. Only H, N, O, F, Cl, Br and I are treated as diatomic.
+
+## The key
+
+One field holds the whole balanced equation, for example `H2SO4 + Ca(OH)2 -> CaSO4 + 2 H2O`. For no reaction, use `Ag + HCl -> NR`. The reactants students see come from its left side. The edit form refuses a key that isn't balanced, isn't in lowest terms, or has a substance in it twice.
+
+## Requirements
+
+Moodle 5.2 or 5.3. filter_chemformula is recommended.
+
+## Licence
+
+GNU GPL v3 or later.

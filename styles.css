@@ -1,0 +1,31 @@
+.que.chemanswer .qtype_chemanswer_equation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4em;
+    font-size: 1.15em;
+    margin: 0.5em 0;
+}
+
+.que.chemanswer .qtype_chemanswer_term {
+    white-space: nowrap;
+}
+
+.que.chemanswer input.qtype_chemanswer_coef {
+    width: 3em;
+    text-align: center;
+}
+
+.que.chemanswer input.qtype_chemanswer_products {
+    flex: 1 1 16em;
+    min-width: 12em;
+    max-width: 30em;
+}
+
+.que.chemanswer .qtype_chemanswer_arrow {
+    font-size: 1.2em;
+}
+
+.que.chemanswer .qtype_chemanswer_hints {
+    margin-bottom: 0.5em;
+}

@@ -41,10 +41,10 @@ class grader {
 
     /** @var array Default settings. */
     const DEFAULTS = [
-        'balance' => true,          // Grade the coefficients (false: products only, e.g. predicting products unbalanced).
-        'speciesweight' => 0.5,     // Share of the mark for the right products (the rest is for the coefficients).
-        'notlowestcredit' => 0.5,   // Share of the coefficient mark for a balanced equation not in lowest terms.
-        'blankisone' => true,       // An empty coefficient means 1 (false: the student must type 1).
+        'balance' => true, // Grade the coefficients (false: products only, e.g. predicting products unbalanced).
+        'speciesweight' => 0.5, // Share of the mark for the right products (the rest is for the coefficients).
+        'notlowestcredit' => 0.5, // Share of the coefficient mark for a balanced equation not in lowest terms.
+        'blankisone' => true, // An empty coefficient means 1 (false: the student must type 1).
     ];
 
     /** @var array The key: reactant terms and product terms, or 'nr' => true for no reaction. */
@@ -111,7 +111,8 @@ class grader {
      *
      * @param array $response ['reactants' => [coefficient text, ...] in the key's order,
      *        'products' => [product text such as "2 H2O", ...] in any order] (or 'products' as one string "CaSO4 + 2 H2O")
-     * @return array ['fraction' => 0..1, 'codes' => [['code' => ..., 'a' => [...]], ...], 'spots' => [i => right|wrong|extra|invalid|duplicate]]
+     * @return array ['fraction' => 0..1, 'codes' => [['code' => ..., 'a' => [...]], ...],
+     *         'spots' => [i => right|wrong|extra|invalid|duplicate]]
      */
     public function grade(array $response): array {
         $codes = [];
@@ -144,7 +145,8 @@ class grader {
                 $codes[] = ['code' => 'invalid_' . $e->errorcode, 'a' => ['input' => $p, 'detail' => $e->detail]];
                 // A case slip that does not even parse (co2, h2o) still gets the case hint below.
                 foreach ($this->key['right'] as $k) {
-                    if (self::squash($p) !== '' && self::squash(preg_replace('/^\d+\s*/', '', $p)) === self::squash($k['formula']['norm'])) {
+                    $bare = self::squash(preg_replace('/^\d+\s*/', '', $p));
+                    if (self::squash($p) !== '' && $bare === self::squash($k['formula']['norm'])) {
                         $codes[] = ['code' => 'case_error', 'a' => ['input' => $p, 'expected' => $k['formula']['norm']]];
                     }
                 }
@@ -244,7 +246,8 @@ class grader {
             return [0.0, [['code' => 'not_balanced', 'a' => $b]]];
         }
         if (self::gcd_all($student) > 1) {
-            return [(float)$this->opt['notlowestcredit'], [['code' => 'not_lowest_terms', 'a' => ['factor' => self::gcd_all($student)]]]];
+            $factor = self::gcd_all($student);
+            return [(float)$this->opt['notlowestcredit'], [['code' => 'not_lowest_terms', 'a' => ['factor' => $factor]]]];
         }
         return [1.0, []]; // Another balanced set in lowest terms (only possible in unusual equations).
     }
@@ -267,7 +270,8 @@ class grader {
      *
      * @param array $left terms
      * @param array $right terms
-     * @return array ['ok' => bool, 'left' => atoms, 'right' => atoms, 'off' => [symbol => [left, right]], 'charge' => [left, right]]
+     * @return array ['ok' => bool, 'left' => atoms, 'right' => atoms, 'off' => [symbol => [left, right]],
+     *         'charge' => [left, right]]
      */
     public static function balance(array $left, array $right): array {
         [$la, $lc] = parser::totals($left);
