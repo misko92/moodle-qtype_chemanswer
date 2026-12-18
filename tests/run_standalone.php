@@ -1,0 +1,177 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Plain-PHP tests for the parser and grader (no Moodle needed): php tests/run_standalone.php
+ *
+ * @package    qtype_chemanswer
+ * @copyright  2026 Lukasz Miskowicz
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+// phpcs:disable moodle.Files.MoodleInternal.MoodleInternalGlobalState
+require_once(__DIR__ . '/../classes/local/parse_exception.php');
+require_once(__DIR__ . '/../classes/local/parser.php');
+require_once(__DIR__ . '/../classes/local/grader.php');
+
+use qtype_chemanswer\local\parser;
+use qtype_chemanswer\local\grader;
+use qtype_chemanswer\local\parse_exception;
+
+$pass = 0;
+$fail = 0;
+$check = function (string $name, $got, $want) use (&$pass, &$fail) {
+    if ($got === $want) {
+        $pass++;
+        echo "PASS $name\n";
+    } else {
+        $fail++;
+        echo "FAIL $name\n   got:  " . json_encode($got) . "\n   want: " . json_encode($want) . "\n";
+    }
+};
+$err = function (callable $f) {
+    try {
+        $f();
+        return 'no error';
+    } catch (parse_exception $e) {
+        return $e->errorcode;
+    }
+};
+$codes = fn($r) => array_column($r['codes'], 'code');
+
+// Formulas.
+$check('Ca(OH)2 atoms', parser::formula('Ca(OH)2')['atoms'], ['Ca' => 1, 'O' => 2, 'H' => 2]);
+$check('Al2(SO4)3 atoms', parser::formula('Al2(SO4)3')['atoms'], ['Al' => 2, 'S' => 3, 'O' => 12]);
+$check('(NH4)3PO4 atoms', parser::formula('(NH4)3PO4')['atoms'], ['N' => 3, 'H' => 12, 'P' => 1, 'O' => 4]);
+$check('Mn^2+ charge', parser::formula('Mn^2+')['charge'], 2);
+$check('SO4^2- charge', parser::formula('SO4^2-')['charge'], -2);
+$check('Na^+ charge', parser::formula('Na^+')['charge'], 1);
+$check('Cl^- charge', parser::formula('Cl^-')['charge'], -1);
+$check('old style ^+2 charge', parser::formula('Ca^+2')['charge'], 2);
+$check('norm of ^+2 is ^2+', parser::formula('Ca^+2')['norm'], 'Ca^2+');
+$check('Co is cobalt', parser::formula('Co')['atoms'], ['Co' => 1]);
+$check('CO is carbon monoxide', parser::formula('CO')['atoms'], ['C' => 1, 'O' => 1]);
+$check('co does not parse (case)', $err(fn() => parser::formula('co')), 'case');
+$check('h2o does not parse (case)', $err(fn() => parser::formula('h2o')), 'case');
+$check('Xx unknown element', $err(fn() => parser::formula('Xx2')), 'element');
+$check('unclosed bracket', $err(fn() => parser::formula('Ca(OH2')), 'brackets');
+$check('unicode subscripts', parser::formula('H₂SO₄')['norm'], 'H2SO4');
+$check('hydrate', parser::formula('CuSO4·5H2O')['atoms'], ['Cu' => 1, 'S' => 1, 'O' => 9, 'H' => 10]);
+$check('spaces inside ignored', parser::formula('Ca (OH) 2')['norm'], 'Ca(OH)2');
+
+// Terms and sides.
+$check('2 H2O coef', parser::term('2 H2O')['coef'], 2);
+$check('2H2O coef', parser::term('2H2O')['coef'], 2);
+$check('H2O no coef', parser::term('H2O')['coef'], null);
+$check('1 H2O same formula as H2O', parser::term('1 H2O')['formula']['norm'], parser::term('H2O')['formula']['norm']);
+$check('side split', parser::split_side('CaSO4 + 2 H2O'), ['CaSO4', '2 H2O']);
+$check('side split, no spaces', parser::split_side('Na+Cl2'), ['Na', 'Cl2']);
+$check('side split keeps charges', parser::split_side('Na^+ + Cl^-'), ['Na^+', 'Cl^-']);
+$check('side split keeps 2+', parser::split_side('Ca^2+ + 2 Cl^-'), ['Ca^2+', '2 Cl^-']);
+$eq = parser::equation('H2SO4 + Ca(OH)2 -> CaSO4 + 2 H2O');
+$check('equation with ->', count($eq['left']) . '/' . count($eq['right']), '2/2');
+$check('equation with →', count(parser::equation('2 H2 + O2 → 2 H2O')['right']), 1);
+$check('no arrow', $err(fn() => parser::equation('H2 + O2')), 'arrow');
+
+// Neutralization, balanced: products in any order.
+$g = new grader('H2SO4 + Ca(OH)2 → CaSO4 + 2 H2O');
+$check('key is fine', $g->key_problems(), []);
+$r = $g->grade(['reactants' => ['1', '1'], 'products' => ['1 CaSO4', '2 H2O']]);
+$check('right, salt first', $r['fraction'], 1.0);
+$r = $g->grade(['reactants' => ['1', '1'], 'products' => ['2 H2O', 'CaSO4']]);
+$check('right, water first, blank 1', $r['fraction'], 1.0);
+$r = $g->grade(['reactants' => ['', ''], 'products' => 'CaSO4 + 2 H2O']);
+$check('right, typed as one side', $r['fraction'], 1.0);
+$r = $g->grade(['reactants' => ['1', '1'], 'products' => ['H2O', 'H2O']]);
+$check('water twice: not full marks', $r['fraction'] < 1, true);
+$check('water twice: duplicate code', in_array('duplicate', $codes($r)), true);
+$r = $g->grade(['reactants' => ['2', '2'], 'products' => ['2 CaSO4', '4 H2O']]);
+$check('not lowest terms: partial', $r['fraction'], 0.75);
+$check('not lowest terms: code', $codes($r), ['not_lowest_terms']);
+$r = $g->grade(['reactants' => ['1', '1'], 'products' => ['CaSO4', 'H2O']]);
+$check('not balanced: species credit only', $r['fraction'], 0.5);
+$check('not balanced: code', $codes($r), ['not_balanced']);
+$check('not balanced: H and O counts', $r['codes'][0]['a']['off'], ['H' => [4, 2], 'O' => [6, 5]]);
+$r = $g->grade(['reactants' => ['1', '1'], 'products' => ['CaS', '2 H2O']]);
+$check('wrong salt: half species, no coefficient mark', $r['fraction'], 0.25);
+$check('wrong salt: codes', $codes($r), ['wrong_species', 'missing_species']);
+$r = $g->grade(['reactants' => ['1', '1'], 'products' => ['CaSO4']]);
+$check('missing water', $codes($r), ['missing_species']);
+$check('missing water: fraction', $r['fraction'], 0.25);
+$r = $g->grade(['reactants' => ['1', '1'], 'products' => ['CaSO4', '2 H2O', 'O2']]);
+$check('extra product', in_array('extra_species', $codes($r)), true);
+
+// Feedback hints.
+$g2 = new grader('2 HCl + Ca(OH)2 → CaCl2 + 2 H2O');
+$r = $g2->grade(['reactants' => ['2', '1'], 'products' => ['CaCl', '2 H2O']]);
+$check('CaCl: charges do not add to zero', $codes($r), ['charge_not_neutral', 'missing_species']);
+$check('CaCl: net charge +1', $r['codes'][0]['a']['charge'], 1);
+$g3 = new grader('HCl + KOH → KCl + H2O');
+$r = $g3->grade(['reactants' => ['1', '1'], 'products' => ['KCl', 'h2o']]);
+$check('h2o: case hint', in_array('case_error', $codes($r)), true);
+$g4 = new grader('2 Co + 3 Cl2 → 2 CoCl3');
+$r = $g4->grade(['reactants' => ['2', '3'], 'products' => ['2 COCl3']]);
+$check('COCl3 vs CoCl3: case hint', in_array('case_error', $codes($r)), true);
+$g5 = new grader('2 HNO3 + Ca(OH)2 → Ca(NO3)2 + 2 H2O', ['balance' => false]);
+$r = $g5->grade(['products' => ['CaNO32', 'H2O']]);
+$check('CaNO32: missing parentheses', in_array('missing_parentheses', $codes($r)), true);
+$g6 = new grader('Cl2 + 2 NaBr → 2 NaCl + Br2', ['balance' => false]);
+$r = $g6->grade(['products' => ['NaCl', 'Br']]);
+$check('Br alone: diatomic hint', in_array('diatomic_hint', $codes($r)), true);
+$check('products only: half right', $r['fraction'], 0.5);
+$r = $g6->grade(['products' => ['Br2', 'NaCl']]);
+$check('products only, any order', $r['fraction'], 1.0);
+$r = $g6->grade(['products' => ['OH2', 'NaCl']]);
+$check('same atoms written oddly is still wrong', $r['fraction'], 0.5);
+
+// P and S are single atoms (no P4/S8 in gen chem); diatomics stay diatomic.
+$g7 = new grader('Li3P → 3 Li + P');
+$check('Li3P key fine', $g7->key_problems(), []);
+$r = $g7->grade(['reactants' => ['1'], 'products' => ['P', '3 Li']]);
+$check('Li3P → 3 Li + P any order', $r['fraction'], 1.0);
+$r = $g7->grade(['reactants' => ['1'], 'products' => ['3 Li', 'P']]);
+$check('P has no diatomic hint', in_array('diatomic_hint', $codes($r)), false);
+$g8 = new grader('2 NaCl → 2 Na + Cl2');
+$r = $g8->grade(['reactants' => ['2'], 'products' => ['2 Na', '2 Cl']]);
+$check('2 Cl instead of Cl2: diatomic hint', in_array('diatomic_hint', $codes($r)), true);
+
+// No reaction.
+$g9 = new grader('Ag + HCl → NR', ['balance' => false]);
+$check('NR right', $g9->grade(['products' => ['NR']])['fraction'], 1.0);
+$check('nr lower case right', $g9->grade(['products' => ['nr']])['fraction'], 1.0);
+$check('products when NR', $codes($g9->grade(['products' => ['AgCl', 'H2']])), ['should_be_nr']);
+$g10 = new grader('Zn + 2 HCl → ZnCl2 + H2', ['balance' => false]);
+$check('NR when there is a reaction', $codes($g10->grade(['products' => ['NR']])), ['not_nr']);
+
+// Key checks for the edit form.
+$check('unbalanced key', array_column((new grader('H2 + O2 → H2O'))->key_problems(), 'code'), ['key_not_balanced']);
+$check('key not lowest', array_column((new grader('2 H2 + 2 Cl2 → 4 HCl'))->key_problems(), 'code'), ['key_not_lowest']);
+
+// Charge balance (net ionic).
+$g11 = new grader('Ag^+ + Cl^- → AgCl');
+$check('net ionic key fine', $g11->key_problems(), []);
+$b = grader::balance(parser::side('Fe^3+ + Cu'), parser::side('Fe^2+ + Cu^2+'));
+$check('atoms balance but charge does not', [$b['ok'], $b['charge']], [false, [3, 4]]);
+
+// Ion charges.
+$check('Na2SO4 neutral', grader::ionic_charge('Na2SO4'), 0);
+$check('Al(OH)2 is +1', grader::ionic_charge('Al(OH)2'), 1);
+$check('(NH4)2SO4 neutral', grader::ionic_charge('(NH4)2SO4'), 0);
+$check('FeCl2 cannot be told', grader::ionic_charge('FeCl2'), null);
+$check('Mg3N2 neutral', grader::ionic_charge('Mg3N2'), 0);
+
+echo "\n$pass passed, $fail failed\n";
+exit($fail ? 1 : 0);
