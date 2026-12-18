@@ -34,4 +34,12 @@ require_once($CFG->dirroot . '/backup/moodle2/restore_qtype_extrafields_plugin.c
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class restore_qtype_chemanswer_plugin extends restore_qtype_extrafields_plugin {
+    /**
+     * Restores the options of one question (the parent class expects each question type to define this).
+     *
+     * @param array $data
+     */
+    public function process_chemanswer($data): void {
+        $this->really_process_extra_question_fields($data);
+    }
 }
