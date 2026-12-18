@@ -36,6 +36,9 @@ class qtype_chemanswer_test_helper extends question_test_helper {
         'singlereplacement' => ['Predict the products. You do not have to balance the equation.',
             'Zn + CuSO4 → ZnSO4 + Cu', 0],
         'noreaction' => ['Predict the products. If there is no reaction, type NR.', 'Ag + HCl → NR', 0],
+        'versions' => ['Predict the products of {reactants} and balance the equation.',
+            "HCl + NaOH → NaCl + H2O | one H+ and one OH-\n# a comment line\nH2SO4 + 2 KOH → K2SO4 + 2 H2O | two H+\n"
+            . "2 HNO3 + Ca(OH)2 → Ca(NO3)2 + 2 H2O | two OH-", 1],
     ];
 
     #[\Override]
@@ -56,7 +59,7 @@ class qtype_chemanswer_test_helper extends question_test_helper {
         test_question_maker::initialise_a_question($q);
         $q->name = 'Chemistry answer ' . $which;
         $q->questiontext = $text;
-        $q->generalfeedback = 'Balanced: ' . $key;
+        $q->generalfeedback = 'Balanced: {equation} ({note})';
         $q->keyequation = $key;
         $q->balance = $balance;
         $q->speciesweight = 0.5;
@@ -95,6 +98,24 @@ class qtype_chemanswer_test_helper extends question_test_helper {
     }
 
     /**
+     * The question with three versions.
+     *
+     * @return qtype_chemanswer_question
+     */
+    public function make_chemanswer_question_versions() {
+        return $this->make('versions');
+    }
+
+    /**
+     * Form data for the question with three versions.
+     *
+     * @return stdClass
+     */
+    public function get_chemanswer_question_form_data_versions() {
+        return $this->form('versions');
+    }
+
+    /**
      * Form data for saving a question.
      *
      * @param string $which a name from EXAMPLES
@@ -106,7 +127,7 @@ class qtype_chemanswer_test_helper extends question_test_helper {
         $form->name = 'Chemistry answer ' . $which;
         $form->questiontext = ['text' => $text, 'format' => FORMAT_HTML];
         $form->defaultmark = 1.0;
-        $form->generalfeedback = ['text' => 'Balanced: ' . $key, 'format' => FORMAT_HTML];
+        $form->generalfeedback = ['text' => 'Balanced: {equation} ({note})', 'format' => FORMAT_HTML];
         $form->keyequation = $key;
         $form->balance = $balance;
         $form->speciesweight = '0.5';

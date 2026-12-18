@@ -60,11 +60,15 @@ $string['hint_wrong_species'] = '{$a->input} is not one of the products.';
 $string['instructionsbalance'] = 'Type a coefficient in each box (leave it blank for 1), then type all the products with their coefficients, separated by + signs, in any order.';
 $string['instructionsproducts'] = 'Type all the products separated by + signs, in any order. If there is no reaction, type NR.';
 $string['key_duplicate'] = 'The same substance appears more than once.';
+$string['key_line'] = 'Line {$a->line} ({$a->equation}): {$a->problems}';
 $string['key_not_balanced'] = 'The key is not balanced.';
 $string['key_not_lowest'] = 'The key is not in lowest whole-number coefficients.';
+$string['key_repeated'] = 'Same as line {$a}.';
 $string['key_unreadable'] = 'The key could not be read: {$a}';
-$string['keyequation'] = 'Answer (whole equation)';
-$string['keyequation_help'] = 'The full answer, for example "H2SO4 + Ca(OH)2 -> CaSO4 + 2 H2O". The reactants shown to students come from the left side. For no reaction, type the reactants, an arrow and NR, for example "Ag + HCl -> NR". Type chemistry as plain text (H2O, SO4^2-).';
+$string['keyequation'] = 'Answers (one equation per line)';
+$string['keyequation_help'] = 'One balanced equation per line, for example "H2SO4 + Ca(OH)2 -> CaSO4 + 2 H2O". Each student gets one line at random, like the random versions of a Formulas question. For no reaction, type the reactants, an arrow and NR, for example "Ag + HCl -> NR". Type chemistry as plain text (H2O, SO4^2-).
+
+Optional: add " | " and a note after the equation; {note} in the question text or general feedback shows it. You can also use {reactants}, {products} and {equation}, which show the chosen version. Lines starting with # are ignored.';
 $string['keyheader'] = 'Answer';
 $string['notlowestcredit'] = 'Credit when balanced but not in lowest terms';
 $string['notlowestcredit_help'] = 'Share of the coefficient mark for a correctly balanced equation whose coefficients could all be divided by the same number.';
@@ -76,6 +80,7 @@ $string['pluginnameediting'] = 'Editing a Chemistry answer question';
 $string['pluginnamesummary'] = 'Students complete a chemical equation: coefficients for the given reactants and the whole product side typed in one box, products in any order. Graded by the chemistry, with partial credit and hints.';
 $string['privacy:metadata'] = 'The Chemistry answer question type does not store any personal data.';
 $string['productsbox'] = 'Products';
+$string['regradeissuenumversions'] = 'The new version has a different number of equations, so attempts cannot be regraded with it.';
 $string['showhints'] = 'Show writing hints';
 $string['showhints_help'] = 'After an attempt, show specific hints such as "not balanced", "check the capital letters" or "this element is diatomic".';
 $string['speciesweight'] = 'Share of the mark for the right products';

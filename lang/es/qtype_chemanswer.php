@@ -60,11 +60,15 @@ $string['hint_wrong_species'] = '{$a->input} no es uno de los productos.';
 $string['instructionsbalance'] = 'Escribe un coeficiente en cada casilla (déjala vacía para 1) y luego escribe todos los productos con sus coeficientes, separados por signos +, en cualquier orden.';
 $string['instructionsproducts'] = 'Escribe todos los productos separados por signos +, en cualquier orden. Si no hay reacción, escribe NR.';
 $string['key_duplicate'] = 'La misma sustancia aparece más de una vez.';
+$string['key_line'] = 'Línea {$a->line} ({$a->equation}): {$a->problems}';
 $string['key_not_balanced'] = 'La respuesta no está balanceada.';
 $string['key_not_lowest'] = 'La respuesta no tiene los coeficientes enteros más pequeños.';
+$string['key_repeated'] = 'Igual que la línea {$a}.';
 $string['key_unreadable'] = 'No se pudo leer la respuesta: {$a}';
-$string['keyequation'] = 'Respuesta (ecuación completa)';
-$string['keyequation_help'] = 'La respuesta completa, por ejemplo "H2SO4 + Ca(OH)2 -> CaSO4 + 2 H2O". Los reactivos que ven los estudiantes salen del lado izquierdo. Si no hay reacción, escribe los reactivos, una flecha y NR, por ejemplo "Ag + HCl -> NR". Escribe la química como texto simple (H2O, SO4^2-).';
+$string['keyequation'] = 'Respuestas (una ecuación por línea)';
+$string['keyequation_help'] = 'Una ecuación balanceada por línea, por ejemplo "H2SO4 + Ca(OH)2 -> CaSO4 + 2 H2O". Cada estudiante recibe una línea al azar, como las versiones aleatorias de una pregunta Formulas. Si no hay reacción, escribe los reactivos, una flecha y NR, por ejemplo "Ag + HCl -> NR". Escribe la química como texto simple (H2O, SO4^2-).
+
+Opcional: agrega " | " y una nota después de la ecuación; {note} en el texto de la pregunta o en la retroalimentación general la muestra. También puedes usar {reactants}, {products} y {equation}, que muestran la versión elegida. Las líneas que empiezan con # se ignoran.';
 $string['keyheader'] = 'Respuesta';
 $string['notlowestcredit'] = 'Crédito si está balanceada pero no con los números más pequeños';
 $string['notlowestcredit_help'] = 'Parte de la nota de los coeficientes para una ecuación bien balanceada cuyos coeficientes se podrían dividir todos entre el mismo número.';
@@ -76,6 +80,7 @@ $string['pluginnameediting'] = 'Editando una pregunta de Respuesta química';
 $string['pluginnamesummary'] = 'Los estudiantes completan una ecuación química: coeficientes para los reactivos dados y todo el lado de los productos escrito en una casilla, en cualquier orden. Se califica por la química, con crédito parcial y pistas.';
 $string['privacy:metadata'] = 'El tipo de pregunta Respuesta química no guarda datos personales.';
 $string['productsbox'] = 'Productos';
+$string['regradeissuenumversions'] = 'La nueva versión tiene un número diferente de ecuaciones, así que no se pueden recalificar los intentos con ella.';
 $string['showhints'] = 'Mostrar pistas de escritura';
 $string['showhints_help'] = 'Después de un intento, muestra pistas específicas como "no está balanceada", "revisa las mayúsculas" o "este elemento es diatómico".';
 $string['speciesweight'] = 'Parte de la nota por los productos correctos';

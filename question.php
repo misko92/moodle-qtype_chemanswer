@@ -68,6 +68,87 @@ class qtype_chemanswer_question extends question_graded_automatically {
     /** @var array|null The key, parsed: ['left' => terms, 'right' => terms, 'nr' => bool]. */
     protected $parsedkey = null;
 
+    /** @var int Which version (line of the key) this attempt uses, from 0. */
+    protected $versionindex = 0;
+
+    /**
+     * The versions: one per non-empty line of the key, "equation" or "equation | note".
+     *
+     * Lines starting with # are comments.
+     *
+     * @param string $keytext the stored key text
+     * @return array of ['equation' => string, 'note' => string]
+     */
+    public static function split_versions(string $keytext): array {
+        $out = [];
+        foreach (preg_split('/\R/u', $keytext) as $line) {
+            $line = trim($line);
+            if ($line === '' || str_starts_with($line, '#')) {
+                continue;
+            }
+            [$eq, $note] = array_map('trim', explode('|', $line, 2) + [1 => '']);
+            $out[] = ['equation' => $eq, 'note' => $note];
+        }
+        return $out;
+    }
+
+    /**
+     * The versions of this question.
+     *
+     * @return array of ['equation' => string, 'note' => string]
+     */
+    public function get_versions(): array {
+        return self::split_versions((string)$this->keyequation) ?: [['equation' => '', 'note' => '']];
+    }
+
+    /**
+     * The version this attempt uses.
+     *
+     * @return array ['equation' => string, 'note' => string]
+     */
+    public function get_version(): array {
+        $v = $this->get_versions();
+        return $v[min($this->versionindex, count($v) - 1)];
+    }
+
+    #[\Override]
+    public function get_num_variants() {
+        return count($this->get_versions());
+    }
+
+    #[\Override]
+    public function start_attempt(question_attempt_step $step, $variant) {
+        $step->set_qt_var('_version', (int)$variant);
+        $this->set_version((int)$variant);
+    }
+
+    #[\Override]
+    public function apply_attempt_state(question_attempt_step $step) {
+        $this->set_version((int)($step->get_qt_var('_version') ?? 1));
+    }
+
+    /**
+     * Chooses the version.
+     *
+     * @param int $variant from 1
+     */
+    protected function set_version(int $variant): void {
+        $this->versionindex = max(0, min($variant, $this->get_num_variants()) - 1);
+        $this->parsedkey = null;
+    }
+
+    #[\Override]
+    public function validate_can_regrade_with_other_version(question_definition $otherversion): ?string {
+        $error = parent::validate_can_regrade_with_other_version($otherversion);
+        if ($error) {
+            return $error;
+        }
+        if ($otherversion->get_num_variants() != $this->get_num_variants()) {
+            return get_string('regradeissuenumversions', 'qtype_chemanswer');
+        }
+        return null;
+    }
+
     /**
      * The key, parsed.
      *
@@ -75,7 +156,7 @@ class qtype_chemanswer_question extends question_graded_automatically {
      */
     public function get_key(): array {
         if ($this->parsedkey === null) {
-            $parts = explode('→', parser::tidy($this->keyequation));
+            $parts = explode('→', parser::tidy($this->get_version()['equation']));
             $nr = grader::is_nr($parts[1] ?? '');
             $right = $nr ? [] : parser::side($parts[1] ?? '');
             $this->parsedkey = ['left' => parser::side($parts[0]), 'right' => $right, 'nr' => $nr];
@@ -107,7 +188,7 @@ class qtype_chemanswer_question extends question_graded_automatically {
      * @return grader
      */
     protected function get_grader(): grader {
-        return new grader($this->keyequation, [
+        return new grader($this->get_version()['equation'], [
             'balance' => (bool)$this->balance,
             'speciesweight' => (float)$this->speciesweight,
             'notlowestcredit' => (float)$this->notlowestcredit,
@@ -241,6 +322,55 @@ class qtype_chemanswer_question extends question_graded_automatically {
         $fraction = $this->grade_details($response)['fraction'];
         $class = $fraction >= 0.999999 ? 'right' : ($fraction > 0 ? 'partial' : 'wrong');
         return [$this->id => new question_classified_response($class, $this->summarise_response($response), $fraction)];
+    }
+
+    /**
+     * Fills in {reactants}, {products}, {equation} and {note} for this attempt's version.
+     *
+     * @param string $text
+     * @return string
+     */
+    public function fill_placeholders(string $text): string {
+        if (strpos($text, '{') === false) {
+            return $text;
+        }
+        $key = $this->get_key();
+        $reactants = implode(' + ', $this->get_reactants());
+        $products = $key['nr'] ? 'NR' : implode(' + ', array_map(fn($t) => (($t['coef'] ?? 1) > 1 ? $t['coef'] . ' ' : '')
+            . $t['formula']['norm'], $key['right']));
+        $equation = implode(' + ', array_map(fn($t) => (($t['coef'] ?? 1) > 1 ? $t['coef'] . ' ' : '')
+            . $t['formula']['norm'], $key['left'])) . ' → ' . $products;
+        return str_replace(
+            ['{reactants}', '{products}', '{equation}', '{note}'],
+            [s($reactants), s($products), s($equation), $this->get_version()['note']],
+            $text
+        );
+    }
+
+    #[\Override]
+    public function format_questiontext($qa) {
+        $text = $this->format_text(
+            $this->fill_placeholders((string)$this->questiontext),
+            $this->questiontextformat,
+            $qa,
+            'question',
+            'questiontext',
+            $this->id
+        );
+        return html_writer::nonempty_tag('div', $text, ['class' => 'clearfix']);
+    }
+
+    #[\Override]
+    public function format_generalfeedback($qa) {
+        $text = $this->format_text(
+            $this->fill_placeholders((string)$this->generalfeedback),
+            $this->generalfeedbackformat,
+            $qa,
+            'question',
+            'generalfeedback',
+            $this->id
+        );
+        return html_writer::nonempty_tag('div', $text, ['class' => 'clearfix']);
     }
 
     #[\Override]

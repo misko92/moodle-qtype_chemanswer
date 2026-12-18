@@ -36,7 +36,12 @@ class qtype_chemanswer_edit_form extends question_edit_form {
     protected function definition_inner($mform) {
         $mform->addElement('header', 'keyhdr', get_string('keyheader', 'qtype_chemanswer'));
         $mform->setExpanded('keyhdr');
-        $mform->addElement('text', 'keyequation', get_string('keyequation', 'qtype_chemanswer'), ['size' => 60]);
+        $mform->addElement(
+            'textarea',
+            'keyequation',
+            get_string('keyequation', 'qtype_chemanswer'),
+            ['rows' => 8, 'cols' => 70, 'class' => 'qtype_chemanswer_keys', 'spellcheck' => 'false']
+        );
         $mform->setType('keyequation', PARAM_RAW_TRIMMED);
         $mform->addRule('keyequation', null, 'required', null, 'client');
         $mform->addHelpButton('keyequation', 'keyequation', 'qtype_chemanswer');
@@ -89,18 +94,33 @@ class qtype_chemanswer_edit_form extends question_edit_form {
     #[\Override]
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);
-        $key = trim($data['keyequation'] ?? '');
-        if ($key === '') {
+        $versions = qtype_chemanswer_question::split_versions($data['keyequation'] ?? '');
+        if (!$versions) {
+            $errors['keyequation'] = get_string('required');
             return $errors;
         }
-        try {
-            $grader = new grader($key, ['balance' => !empty($data['balance'])]);
-            $problems = array_map(fn($p) => get_string($p['code'], 'qtype_chemanswer'), $grader->key_problems());
-            if ($problems) {
-                $errors['keyequation'] = implode(' ', $problems);
+        $bad = [];
+        $seen = [];
+        foreach ($versions as $i => $v) {
+            $problems = [];
+            try {
+                $grader = new grader($v['equation'], ['balance' => !empty($data['balance'])]);
+                $problems = array_map(fn($p) => get_string($p['code'], 'qtype_chemanswer'), $grader->key_problems());
+            } catch (parse_exception $e) {
+                $problems[] = get_string('key_unreadable', 'qtype_chemanswer', s($e->getMessage()));
             }
-        } catch (parse_exception $e) {
-            $errors['keyequation'] = get_string('key_unreadable', 'qtype_chemanswer', s($e->getMessage()));
+            $flat = preg_replace('/\s+/', '', $v['equation']);
+            if (isset($seen[$flat])) {
+                $problems[] = get_string('key_repeated', 'qtype_chemanswer', $seen[$flat]);
+            }
+            $seen[$flat] = $i + 1;
+            if ($problems) {
+                $bad[] = get_string('key_line', 'qtype_chemanswer', ['line' => $i + 1, 'equation' => s($v['equation']),
+                    'problems' => implode(' ', $problems)]);
+            }
+        }
+        if ($bad) {
+            $errors['keyequation'] = implode('<br>', $bad);
         }
         return $errors;
     }

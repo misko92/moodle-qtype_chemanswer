@@ -115,4 +115,24 @@ final class question_test extends \advanced_testcase {
         $this->assertEquals('partial', $c[$q->id]->responseclassid);
         $this->assertEqualsWithDelta(0.5, $c[$q->id]->fraction, 1e-6);
     }
+
+    public function test_versions(): void {
+        $q = test_question_maker::make_question('chemanswer', 'versions');
+        $this->assertEquals(3, $q->get_num_variants());
+        $q->start_attempt(new \question_attempt_step(), 2);
+        $this->assertEquals(['H2SO4', 'KOH'], $q->get_reactants());
+        $this->assertEqualsWithDelta(1.0, $q->grade_response(['r0' => '', 'r1' => '2', 'products' => '2 H2O + K2SO4'])[0], 1e-6);
+        $this->assertEqualsWithDelta(0.0, $q->grade_response(['products' => 'NaCl + H2O'])[0], 1e-6);
+        $this->assertEquals(
+            'Predict the products of H2SO4 + KOH and balance the equation.',
+            $q->fill_placeholders($q->questiontext)
+        );
+        $this->assertEquals('Balanced: H2SO4 + 2 KOH → K2SO4 + 2 H2O (two H+)', $q->fill_placeholders($q->generalfeedback));
+
+        // A reloaded attempt keeps its version.
+        $q2 = test_question_maker::make_question('chemanswer', 'versions');
+        $q2->apply_attempt_state(new \question_attempt_step(['_version' => 3]));
+        $this->assertEquals(['HNO3', 'Ca(OH)2'], $q2->get_reactants());
+        $this->assertEquals(['r0' => '2', 'r1' => '1', 'products' => 'Ca(NO3)2 + 2 H2O'], $q2->get_correct_response());
+    }
 }
