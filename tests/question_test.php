@@ -30,8 +30,8 @@ require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
  * @package    qtype_chemanswer
  * @copyright  2026 Lukasz Miskowicz
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \qtype_chemanswer_question
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\qtype_chemanswer_question::class)]
 final class question_test extends \advanced_testcase {
     /**
      * Responses to the neutralization H2SO4 + Ca(OH)2 → CaSO4 + 2 H2O and their marks.
@@ -53,10 +53,10 @@ final class question_test extends \advanced_testcase {
     /**
      * Grading of the neutralization.
      *
-     * @dataProvider neutralization_provider
      * @param array $response
      * @param float $fraction
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('neutralization_provider')]
     public function test_grade_neutralization(array $response, float $fraction): void {
         $q = test_question_maker::make_question('chemanswer', 'neutralization');
         [$got, $state] = $q->grade_response($response);

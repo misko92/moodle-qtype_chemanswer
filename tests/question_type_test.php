@@ -32,8 +32,8 @@ require_once($CFG->dirroot . '/question/format/xml/format.php');
  * @package    qtype_chemanswer
  * @copyright  2026 Lukasz Miskowicz
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \qtype_chemanswer
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(\qtype_chemanswer::class)]
 final class question_type_test extends \advanced_testcase {
     public function test_name_and_guess_score(): void {
         $qtype = question_bank::get_qtype('chemanswer');
@@ -55,7 +55,7 @@ final class question_type_test extends \advanced_testcase {
         $xml = $format->writequestion($data);
         $this->assertStringContainsString('<keyequation>H2SO4 + Ca(OH)2 → CaSO4 + 2 H2O</keyequation>', $xml);
 
-        $parsed = xmlize($xml);
+        $parsed = (new \core\xml_parser())->parse($xml);
         $imported = $format->try_importing_using_qtypes($parsed['question'], null, null, 'chemanswer');
         $this->assertEquals('chemanswer', $imported->qtype);
         $this->assertEquals('H2SO4 + Ca(OH)2 → CaSO4 + 2 H2O', $imported->keyequation);
