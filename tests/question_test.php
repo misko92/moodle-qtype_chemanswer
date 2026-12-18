@@ -122,7 +122,7 @@ final class question_test extends \advanced_testcase {
         $q->start_attempt(new \question_attempt_step(), 2);
         $this->assertEquals(['H2SO4', 'KOH'], $q->get_reactants());
         $this->assertEqualsWithDelta(1.0, $q->grade_response(['r0' => '', 'r1' => '2', 'products' => '2 H2O + K2SO4'])[0], 1e-6);
-        $this->assertEqualsWithDelta(0.0, $q->grade_response(['products' => 'NaCl + H2O'])[0], 1e-6);
+        $this->assertEqualsWithDelta(0.25, $q->grade_response(['products' => 'NaCl + H2O'])[0], 1e-6); // H2O is right.
         $this->assertEquals(
             'Predict the products of H2SO4 + KOH and balance the equation.',
             $q->fill_placeholders($q->questiontext)
