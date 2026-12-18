@@ -84,3 +84,8 @@ A Moodle question can't change type in a new version, so converted questions are
   - Checks that every answer the old question accepted is also accepted by the new one.
   - Copies the name, tags, general feedback, the lecture-review link and the idnumber; the old question gets `-old` added to its idnumber.
   - Then the usual flow: look-only on alpha, `--run`, before/after page, prod script.
+
+## Decisions (user, 2026-12-17)
+- A blank coefficient counts as 1 (default; no "must type 1" needed for new questions).
+- Partial credit as proposed: 50% species / 50% coefficients; balanced-but-not-lowest gets half of the coefficient half.
+- Input: ONE answer box per side instead of one box per product (student types e.g. "CaSO4 + 2 H2O"). Pending: whether the box holds the products only (reactant coefficients separate) or the whole equation.
