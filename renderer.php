@@ -130,6 +130,9 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
             $molecular = (int)$question->balance === qtype_chemanswer_question::MOLECULAR;
             $given = $label = get_string($molecular ? 'molecularformula' : 'empiricalformula', 'qtype_chemanswer');
             $instructions = 'instructionsdata';
+        } else if ($question->is_net_ionic()) {
+            $given = $label = get_string('netionicequation', 'qtype_chemanswer');
+            $instructions = 'instructionsnetionic';
         } else if ($question->is_dissociation()) {
             [$given] = $question->get_given_and_answer();
             $label = get_string('ionsof', 'qtype_chemanswer', $question->get_dissociation()->compound);

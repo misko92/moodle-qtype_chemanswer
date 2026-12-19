@@ -27,6 +27,7 @@ use qtype_chemanswer\local\configuration;
 use qtype_chemanswer\local\dissociation;
 use qtype_chemanswer\local\grader;
 use qtype_chemanswer\local\namer;
+use qtype_chemanswer\local\net_ionic;
 use qtype_chemanswer\local\parser;
 
 /**
@@ -71,13 +72,17 @@ class qtype_chemanswer_question extends question_graded_automatically {
     /** @var int Value of $balance: the ions of a dissolving compound are typed. */
     const DISSOCIATION = 11;
 
+    /** @var int Value of $balance: a whole net ionic equation is typed. */
+    const NET_IONIC = 12;
+
     /** @var string The full key, e.g. "H2SO4 + Ca(OH)2 → CaSO4 + 2 H2O" or "Ag + HCl → NR". */
     public $keyequation;
 
     /**
      * @var int 1 = products and coefficients, 0 = products only, 2 = coefficients only,
      * 3 = formula from name, 4 = name from formula, 5 = empirical formula, 6 = molecular formula,
-     * 7 = electron configuration, 8 = noble gas notation, 9 = last sublevel, 10 = element, 11 = dissociation.
+     * 7 = electron configuration, 8 = noble gas notation, 9 = last sublevel, 10 = element, 11 = dissociation,
+     * 12 = net ionic equation.
      */
     public $balance = 1;
 
@@ -269,12 +274,31 @@ class qtype_chemanswer_question extends question_graded_automatically {
     }
 
     /**
+     * Is a net ionic equation typed?
+     *
+     * @return bool
+     */
+    public function is_net_ionic(): bool {
+        return (int)$this->balance === self::NET_IONIC;
+    }
+
+    /**
+     * The equation of this attempt's version, for net ionic equations.
+     *
+     * @return net_ionic
+     */
+    public function get_net_ionic(): net_ionic {
+        return new net_ionic($this->get_version()['equation'], (float)$this->speciesweight, (float)$this->notlowestcredit);
+    }
+
+    /**
      * Is there just one box, for a formula, a name, ions or an electron configuration?
      *
      * @return bool
      */
     public function is_single_box(): bool {
-        return $this->is_naming() || $this->is_composition() || $this->is_configuration() || $this->is_dissociation();
+        return $this->is_naming() || $this->is_composition() || $this->is_configuration() || $this->is_dissociation()
+            || $this->is_net_ionic();
     }
 
     /**
@@ -303,6 +327,9 @@ class qtype_chemanswer_question extends question_graded_automatically {
     public function get_given_and_answer(): array {
         if ($this->is_composition()) {
             return ['', $this->get_composition()->formulas[0]];
+        }
+        if ($this->is_net_ionic()) {
+            return ['', $this->get_net_ionic()->answer()];
         }
         if ($this->is_dissociation()) {
             $dissociation = $this->get_dissociation();
@@ -376,6 +403,9 @@ class qtype_chemanswer_question extends question_graded_automatically {
             if ($this->is_dissociation()) {
                 return $this->get_dissociation()->grade($typed);
             }
+            if ($this->is_net_ionic()) {
+                return $this->get_net_ionic()->grade($typed);
+            }
             $compound = $this->get_compound();
             return (int)$this->balance === self::TYPE_FORMULA ? $compound->grade_formula($typed) : $compound->grade_name($typed);
         }
@@ -415,23 +445,27 @@ class qtype_chemanswer_question extends question_graded_automatically {
 
     #[\Override]
     public function is_complete_response(array $response) {
-        if ($this->is_gradable_response($response) && $this->needs_caret($response)) {
+        if ($this->is_gradable_response($response) && $this->writing_slip($response) !== '') {
             return false; // So that the student is told before the end.
         }
         return $this->is_gradable_response($response);
     }
 
     /**
-     * Was the charge of an ion typed without a caret?
+     * Something the student should still fix before the end: a charge without a caret, or an equation without an arrow.
      *
      * @param array $response
-     * @return bool
+     * @return string the name of the language string that says so, or ''
      */
-    protected function needs_caret(array $response): bool {
+    protected function writing_slip(array $response): string {
         if (!$this->is_single_box()) {
-            return false;
+            return '';
         }
-        return in_array('ions_caret', array_column($this->grade_details($response)['codes'], 'code'), true);
+        $codes = array_column($this->grade_details($response)['codes'], 'code');
+        if (in_array('ions_caret', $codes, true)) {
+            return 'pleasetypecaret';
+        }
+        return in_array('net_arrow', $codes, true) ? 'pleasetypearrow' : '';
     }
 
     #[\Override]
@@ -456,8 +490,8 @@ class qtype_chemanswer_question extends question_graded_automatically {
         if ($this->is_complete_response($response)) {
             return '';
         }
-        if ($this->is_gradable_response($response) && $this->needs_caret($response)) {
-            return get_string('pleasetypecaret', 'qtype_chemanswer');
+        if ($this->is_gradable_response($response) && $this->writing_slip($response) !== '') {
+            return get_string($this->writing_slip($response), 'qtype_chemanswer');
         }
         if ($this->is_single_box()) {
             return get_string('pleasetypeanswer', 'qtype_chemanswer');
@@ -580,6 +614,7 @@ class qtype_chemanswer_question extends question_graded_automatically {
      * Naming questions have {name}, {formula} and {note}. Empirical and molecular formula questions have {percents},
      * {empirical}, {molarmass}, {formula} and {note}. Electron configurations have {element}, {symbol}, {configuration} and {note}.
      * Dissociation equations have {compound}, {ions} and {note}.
+     * Net ionic equations have {given}, {equation} and {note}.
      *
      * @param string $text
      * @return string
@@ -596,6 +631,11 @@ class qtype_chemanswer_question extends question_graded_automatically {
                 [s($percents), s($data->empirical), s($data->molarmass), s($data->formulas[0]), $this->get_version()['note']],
                 $text
             );
+        }
+        if ($this->is_net_ionic()) {
+            $equation = $this->get_net_ionic();
+            $values = [$equation->given, s($equation->answer()), $this->get_version()['note']];
+            return str_replace(['{given}', '{equation}', '{note}'], $values, $text);
         }
         if ($this->is_dissociation()) {
             $dissociation = $this->get_dissociation();

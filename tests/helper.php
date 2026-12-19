@@ -42,6 +42,8 @@ class qtype_chemanswer_test_helper extends question_test_helper {
             "C4H8O2 = empirical C2H4O, 88 g/mol | times 2\nC2H4Cl2 = 24.27% C, 4.07% H, 71.65% Cl, 98.96 g/mol", 6],
         'configuration' => ['Write the configuration of {element} ({symbol}).', "Al | 13 electrons\nZn", 7],
         'dissociation' => ['Write the ions of {compound}.', "CaCl2 → Ca^2+ + 2 Cl^- | twice\nNaCl → Na^+ + Cl^-", 11],
+        'netionic' => ['Solutions of {given} are mixed.',
+            "Ag^+ + Cl^- → AgCl = AgNO3 and NaCl | AgCl is a solid\nH^+ + OH^- → H2O = HCl and NaOH", 12],
         'noreaction' => ['Predict the products. If there is no reaction, type NR.', 'Ag + HCl → NR', 0],
         'versions' => ['Predict the products of {reactants} and balance the equation.',
             "HCl + NaOH → NaCl + H2O | one H+ and one OH-\n# a comment line\nH2SO4 + 2 KOH → K2SO4 + 2 H2O | two H+\n"
@@ -156,6 +158,15 @@ class qtype_chemanswer_test_helper extends question_test_helper {
      */
     public function make_chemanswer_question_dissociation() {
         return $this->make('dissociation');
+    }
+
+    /**
+     * A net ionic equation.
+     *
+     * @return qtype_chemanswer_question
+     */
+    public function make_chemanswer_question_netionic() {
+        return $this->make('netionic');
     }
 
     /**
@@ -280,5 +291,14 @@ class qtype_chemanswer_test_helper extends question_test_helper {
      */
     public function get_chemanswer_question_form_data_dissociation() {
         return $this->form('dissociation');
+    }
+
+    /**
+     * Form data: a net ionic equation.
+     *
+     * @return stdClass
+     */
+    public function get_chemanswer_question_form_data_netionic() {
+        return $this->form('netionic');
     }
 }

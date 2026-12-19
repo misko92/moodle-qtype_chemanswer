@@ -30,6 +30,8 @@ require_once(__DIR__ . '/../classes/local/namer.php');
 require_once(__DIR__ . '/../classes/local/composition.php');
 require_once(__DIR__ . '/../classes/local/configuration.php');
 require_once(__DIR__ . '/../classes/local/dissociation.php');
+require_once(__DIR__ . '/../classes/local/ion_reader.php');
+require_once(__DIR__ . '/../classes/local/net_ionic.php');
 
 use qtype_chemanswer\local\parser;
 use qtype_chemanswer\local\grader;
@@ -37,6 +39,7 @@ use qtype_chemanswer\local\namer;
 use qtype_chemanswer\local\composition;
 use qtype_chemanswer\local\configuration;
 use qtype_chemanswer\local\dissociation;
+use qtype_chemanswer\local\net_ionic;
 use qtype_chemanswer\local\parse_exception;
 
 $pass = 0;
@@ -402,6 +405,55 @@ $check('dissociation: good keys', array_filter($keys, fn($k) => (new dissociatio
 $check('dissociation: answer', (new dissociation($keys['Na2S']))->answer(), '2 Na^+ + S^2-');
 $d = new dissociation('CaCl2 → Ca^2+ + Cl^-');
 $check('dissociation: key not balanced', $d->problems(), [['code' => 'key_dissociation_balance']]);
+
+// Net ionic equations: key, typed, fraction, wanted codes.
+$silver = 'Ag^+ + Cl^- → AgCl = silver nitrate and sodium chloride';
+$lead = 'Pb^2+ + 2 I^- → PbI2 = lead(II) nitrate and potassium iodide';
+$strong = 'H^+ + OH^- → H2O or H3O^+ + OH^- → 2 H2O = HCl and NaOH';
+$weak = 'HC2H3O2 + OH^- → C2H3O2^- + H2O = acetic acid and NaOH';
+$copper = 'Cu + 2 Ag^+ → Cu^2+ + 2 Ag = copper in silver nitrate';
+$sodium = '2 Na + 2 H2O → 2 Na^+ + 2 OH^- + H2 = sodium in water';
+$gas = 'CO3^2- + 2 H^+ → H2O + CO2 = sodium carbonate and nitric acid';
+$data = [
+    [$silver, 'Ag^+ + Cl^- -> AgCl', 1.0, []], [$silver, 'Cl^-+Ag^+->AgCl', 1.0, []], [$silver, 'Ag^++Cl^-->AgCl', 1.0, []],
+    [$silver, 'Ag^+ + Cl^---->AgCl', 1.0, []], [$silver, 'Ag^+(aq) + Cl^-(aq) → AgCl(s)', 1.0, []],
+    [$silver, 'Ag⁺ + Cl⁻ → AgCl', 1.0, []], [$silver, 'Ag^+1 + Cl^-1 = AgCl', 1.0, []], [$silver, 'Ag^+ + Cl^- => AgCl', 1.0, []],
+    [$silver, '2Ag^+ + 2Cl^- -> 2AgCl', 0.75, ['net_lowest']], [$silver, 'Ag+ + Cl- -> AgCl', 0.1666667, ['ions_caret']],
+    [$silver, 'Ag^+ + NO3^- + Na^+ + Cl^- -> AgCl + Na^+ + NO3^-', 0.2142857, ['net_spectator', 'net_spectator']],
+    [$silver, 'AgNO3 + NaCl -> AgCl + NaNO3', 0.125, ['net_dissolved', 'net_dissolved', 'net_other']],
+    [$silver, 'Ag^+ + Cl^- -> Ag^+ + Cl^-', 0.25, ['net_together', 'net_together']],
+    [$silver, 'Ag^+ + Cl^-', 0.0, ['net_arrow']], [$silver, 'AgCl -> Ag^+ + Cl^-', 0.0, ['net_reversed']],
+    [$silver, 'Ag^2+ + Cl^- -> AgCl', 0.3333333, ['ions_charge']], [$silver, 'ag^+ + cl^- -> agcl', 0.0, ['case_error']],
+    [$silver, 'Ag^+ -> AgCl', 0.3333333, ['net_missing_left']], [$silver, 'silver -> x', 0.0, ['net_unreadable']],
+    [$lead, 'Pb^2+ + 2I^- -> PbI2', 1.0, []], [$lead, 'Pb^2+ + I^- -> PbI2', 0.5, ['net_atoms']],
+    [$lead, 'Pb^2+ + I2^- -> PbI2', 0.3333333, ['net_formula']], [$lead, 'Pb^2+ + 2I^- -> PbI', 0.3333333, ['net_formula']],
+    [$lead, 'Pb^2+ + I^- + I^- -> PbI2', 0.5, ['net_twice']],
+    [$strong, 'H^+ + OH^- -> H2O', 1.0, []], [$strong, 'H3O^+ + OH^- -> 2H2O', 1.0, []], [$strong, 'OH^- + H^+ -> HOH', 1.0, []],
+    [$strong, 'H3O^+ + OH^- -> H2O', 0.5, ['net_atoms']], [$strong, 'HCl + OH^- -> H2O', 0.3333333, ['net_dissolved']],
+    [$weak, 'HC2H3O2 + OH^- -> C2H3O2^- + H2O', 1.0, []], [$weak, 'CH3COOH + OH^- -> CH3COO^- + H2O', 1.0, []],
+    [$weak, 'H^+ + OH^- -> H2O', 0.25, ['net_weak', 'net_missing_right']],
+    [$copper, 'Cu + 2Ag^+ -> Cu^2+ + 2Ag', 1.0, []], [$copper, 'Cu + Ag^+ -> Cu^2+ + Ag', 0.5, ['net_charge']],
+    [$copper, 'Cu + 2Ag^+ -> Cu + 2Ag', 0.375, ['ions_no_charge']],
+    [$sodium, '2Na + 2H2O -> 2Na^+ + 2OH^- + H2', 1.0, []], [$sodium, '2Na + 2H2O -> 2Na^+ + 2OH^- + H', 0.4, ['net_diatomic']],
+    [$gas, '2H^+ + CO3^2- -> CO2 + H2O', 1.0, []], [$gas, '2H^+ + CO3^2- -> H2CO3', 0.25, ['net_carbonic', 'net_missing_right']],
+];
+foreach ($data as [$line, $typed, $fraction, $want]) {
+    $r = (new net_ionic($line))->grade($typed);
+    $check("net ionic: $typed", [$r['fraction'], $codes($r)], [$fraction, $want]);
+}
+$check('net ionic: good keys', array_merge(...array_map(
+    fn($k) => (new net_ionic($k))->problems(),
+    [$silver, $lead, $strong, $weak, $copper, $sodium, $gas]
+)), []);
+$check('net ionic: answer', (new net_ionic($lead))->answer(), 'Pb^2+ + 2 I^- → PbI2');
+$check('net ionic: wrong keys', array_column(
+    (new net_ionic('Ag^+ + 2 Cl^- + Na^+ → AgCl + Na^+ = silver'))->problems(),
+    'code'
+), ['key_net_balance', 'key_net_spectator']);
+$check('net ionic: nothing given', $err(fn() => new net_ionic('Ag^+ + Cl^- → AgCl')), 'net_ionic');
+$start = microtime(true);
+(new net_ionic($silver))->grade(str_repeat('H2+', 30) . 'H->' . str_repeat('H2+', 20) . 'H');
+$check('net ionic: nonsense is read quickly', microtime(true) - $start < 2, true);
 
 echo "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

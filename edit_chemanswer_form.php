@@ -27,6 +27,7 @@ use qtype_chemanswer\local\configuration;
 use qtype_chemanswer\local\dissociation;
 use qtype_chemanswer\local\grader;
 use qtype_chemanswer\local\namer;
+use qtype_chemanswer\local\net_ionic;
 use qtype_chemanswer\local\parse_exception;
 use qtype_chemanswer\local\parser;
 
@@ -64,6 +65,7 @@ class qtype_chemanswer_edit_form extends question_edit_form {
             qtype_chemanswer_question::LAST_SUBLEVEL => get_string('lastsublevel', 'qtype_chemanswer'),
             qtype_chemanswer_question::ELEMENT => get_string('element', 'qtype_chemanswer'),
             qtype_chemanswer_question::DISSOCIATION => get_string('dissociation', 'qtype_chemanswer'),
+            qtype_chemanswer_question::NET_IONIC => get_string('netionic', 'qtype_chemanswer'),
         ]);
         $mform->setDefault('balance', $this->get_default_value('balance', 1));
         $mform->addHelpButton('balance', 'balance', 'qtype_chemanswer');
@@ -120,7 +122,12 @@ class qtype_chemanswer_edit_form extends question_edit_form {
             $problems = [];
             try {
                 $mode = (int)($data['balance'] ?? 1);
-                if ($mode === qtype_chemanswer_question::DISSOCIATION) {
+                if ($mode === qtype_chemanswer_question::NET_IONIC) {
+                    $problems = array_map(
+                        fn($p) => get_string($p['code'], 'qtype_chemanswer'),
+                        (new net_ionic($v['equation']))->problems()
+                    );
+                } else if ($mode === qtype_chemanswer_question::DISSOCIATION) {
                     $problems = array_map(
                         fn($p) => get_string($p['code'], 'qtype_chemanswer'),
                         (new dissociation($v['equation']))->problems()
@@ -153,7 +160,7 @@ class qtype_chemanswer_edit_form extends question_edit_form {
                     }
                 }
             } catch (parse_exception $e) {
-                $problems[] = in_array($e->errorcode, ['pair', 'data', 'configuration', 'dissociation'], true)
+                $problems[] = in_array($e->errorcode, ['pair', 'data', 'configuration', 'dissociation', 'net_ionic'], true)
                     ? get_string('key_' . $e->errorcode, 'qtype_chemanswer')
                     : get_string('key_unreadable', 'qtype_chemanswer', s($e->getMessage()));
             }

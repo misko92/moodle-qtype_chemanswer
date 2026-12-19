@@ -139,7 +139,7 @@ class dissociation {
      */
     protected function best(string $text, bool $plus = true): ?array {
         $best = null;
-        foreach ($this->readings($text, $plus) as $terms) {
+        foreach (ion_reader::readings($text, $plus) as $terms) {
             $result = $this->grade_terms($terms);
             if ($best === null || $result['rank'] > $best['rank']) {
                 $best = $result;
@@ -150,58 +150,6 @@ class dissociation {
     }
 
     /**
-     * Every way to read the text as a list of ions.
-     *
-     * @param string $text
-     * @param bool $plus must there be a plus sign between the ions?
-     * @return array[] lists of terms, like parser::side()
-     */
-    protected function readings(string $text, bool $plus): array {
-        static $formulas = [];
-        // What can follow the letters and numbers of a formula: a charge, (aq), and the plus sign before the next ion.
-        $ways = ['', '(?<n>\d*)(?<s>[+-])', '(?<s>[+-])(?<n>\d+)', '\((?<n>\d*)(?<s>[+-])\)', '\((?<s>[+-])(?<n>\d+)\)'];
-        // Readings of the text from each position, the last one first.
-        $from = [strlen($text) => [[]]];
-        for ($i = strlen($text) - 1; $i >= 0; $i--) {
-            $from[$i] = [];
-            if (!preg_match('/^(\d*)([A-Z(\[][A-Za-z\d()\[\]]*)/', substr($text, $i), $m) || $m[1] !== '' && (int)$m[1] === 0) {
-                continue;
-            }
-            for ($length = strlen($m[2]); $length > 0; $length--) {
-                $body = substr($m[2], 0, $length);
-                try {
-                    $formula = $formulas[$body] ??= parser::formula($body);
-                } catch (parse_exception $e) {
-                    continue;
-                }
-                $next = $i + strlen($m[1]) + $length;
-                foreach ($ways as $way) {
-                    $pattern = $way === '' ? '/^(\(aq\))?/i' : "/^(?<caret>\\^?)$way(\\(aq\\))?/i";
-                    if (!preg_match($pattern, substr($text, $next), $c)) {
-                        continue;
-                    }
-                    $size = ($c['n'] ?? '') === '' ? 1 : (int)$c['n'];
-                    $charge = $way === '' ? 0 : ($c['s'] === '-' ? -$size : $size);
-                    if ($way !== '' && $charge === 0) {
-                        continue;
-                    }
-                    $end = $next + strlen($c[0]);
-                    $separator = substr($text, $end, 1) === '+' ? 1 : 0;
-                    if ($end < strlen($text) && !$separator && $plus || $separator && $end + 1 === strlen($text)) {
-                        continue;
-                    }
-                    $term = ['coef' => $m[1] === '' ? 1 : (int)$m[1], 'formula' => ['charge' => $charge] + $formula,
-                        'caret' => ($c['caret'] ?? '^') === '^'];
-                    foreach (array_slice($from[$end + $separator] ?? [], 0, 200) as $rest) {
-                        $from[$i][] = array_merge([$term], $rest);
-                    }
-                }
-            }
-        }
-        return $text === '' ? [] : $from[0];
-    }
-
-    /**
      * Grades one reading.
      *
      * @param array $terms see readings()
@@ -209,12 +157,7 @@ class dissociation {
      */
     protected function grade_terms(array $terms): array {
         // The same ion written twice counts as one, for the ions but not for the coefficients.
-        $ions = [];
-        foreach ($terms as $t) {
-            ksort($t['formula']['atoms']);
-            $id = json_encode([$t['formula']['atoms'], $t['formula']['charge']]);
-            $ions[$id] = isset($ions[$id]) ? ['coef' => $ions[$id]['coef'] + $t['coef']] + $ions[$id] : $t;
-        }
+        $ions = ion_reader::merge($terms);
         $twice = count($ions) < count($terms);
         $left = $this->key['right'];
         $wrong = [];
@@ -276,8 +219,7 @@ class dissociation {
      * @return array a code
      */
     protected function diagnose(array $f, array $left): array {
-        $charge = $f['charge'] === 0 ? '' : '^' . (abs($f['charge']) > 1 ? abs($f['charge']) : '') . ($f['charge'] > 0 ? '+' : '-');
-        $a = ['input' => $f['norm'] . $charge, 'compound' => $this->compound];
+        $a = ['input' => ion_reader::text($f), 'compound' => $this->compound];
         if ($f['atoms'] == $this->key['left'][0]['formula']['atoms']) {
             return ['code' => 'ions_not_separated', 'a' => $a];
         }

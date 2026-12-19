@@ -51,6 +51,8 @@ Naming also works for polyatomic ions (`SO4^2- = sulfate`; the charge may be typ
 
 **Dissociation equations** show a compound, and students type its ions: `CaCl2 → Ca^2+ + 2 Cl^-`. The ions can be in any order, and each charge is typed after a caret: `Ca^2+` or `Ca^+2` (`Ca²⁺` works too). A charge without a caret is pointed out when the page is saved. The state `(aq)` is optional. The right ions and the right coefficients each earn a share of the mark. Hints cover wrong or missing charges, a subscript that should be a coefficient, and polyatomic ions that were split up. In the question text, use `{compound}`.
 
+**Net ionic equations** are typed whole: each line has the equation and what is mixed, `Ag^+ + Cl^- → AgCl = silver nitrate and sodium chloride`. In the question text, use `{given}`. Add other accepted equations after ` or `, for example with H3O^+. Hints cover spectator ions that were left in, dissolved compounds that were not split up, weak acids that were, and whether the atoms or the charges don't balance.
+
 ## Requirements
 
 Moodle 5.2 or 5.3. filter_chemformula is recommended.

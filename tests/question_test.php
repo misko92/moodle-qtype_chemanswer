@@ -179,6 +179,18 @@ final class question_test extends \advanced_testcase {
         $this->assertEqualsWithDelta(0.5, $q->grade_response(['answer' => 'Ca^2+ + Cl^-'])[0], 1e-6);
     }
 
+    public function test_net_ionic_equation(): void {
+        $q = test_question_maker::make_question('chemanswer', 'netionic');
+        $this->assertEquals('Solutions of AgNO3 and NaCl are mixed.', $q->fill_placeholders($q->questiontext));
+        $this->assertEquals('Ag^+ + Cl^- → AgCl: AgCl is a solid', $q->fill_placeholders('{equation}: {note}'));
+        $this->assertEquals(['answer' => 'Ag^+ + Cl^- → AgCl'], $q->get_correct_response());
+        $this->assertEqualsWithDelta(1.0, $q->grade_response($q->get_correct_response())[0], 1e-6);
+        $this->assertTrue($q->is_complete_response(['answer' => 'Ag^+ + Cl^- -> AgCl']));
+        $this->assertFalse($q->is_complete_response(['answer' => 'Ag^+ + Cl^-']));
+        $this->assertTrue($q->is_gradable_response(['answer' => 'Ag^+ + Cl^-']));
+        $this->assertStringContainsString('->', $q->get_validation_error(['answer' => 'Ag^+ + Cl^-']));
+    }
+
     public function test_no_reaction(): void {
         $q = test_question_maker::make_question('chemanswer', 'noreaction');
         $this->assertEqualsWithDelta(1.0, $q->grade_response(['products' => 'nr'])[0], 1e-6);
