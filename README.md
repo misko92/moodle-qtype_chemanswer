@@ -45,6 +45,8 @@ Naming questions use pairs: `BaBr2 = barium bromide`. The same lines work in bot
 
 Naming also works for polyatomic ions (`SO4^2- = sulfate`; the charge may be typed as `^2-`, `2-`, `^-2` or `-2`), hydrates (`CuSO4·5H2O = copper(II) sulfate pentahydrate`; a period or a space works for the dot), acids and molecular compounds. Each has its own hints.
 
+**Empirical and molecular formulas** are found from data. Each line has the answer and its numbers: `C2F3Cl3 = 12.82% C, 30.42% F, 56.76% Cl`, or `C4H8O2 = empirical C2H4O, 88 g/mol`. In the question text, use `{percents}`, `{empirical}` and `{molarmass}`. The elements may come in any order. Hints cover rounding a ratio like 1 : 1.5, subscripts that aren't the smallest, giving the empirical formula instead of the molecular one, and a wrong molar mass. The edit form checks that the numbers fit the answer.
+
 ## Requirements
 
 Moodle 5.2 or 5.3. filter_chemformula is recommended.

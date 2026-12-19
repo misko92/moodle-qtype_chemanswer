@@ -38,6 +38,8 @@ class qtype_chemanswer_test_helper extends question_test_helper {
         'coefficients' => ['Balance the equation.', "2 C2H6 + 7 O2 → 4 CO2 + 6 H2O\nN2 + 3 H2 → 2 NH3", 2],
         'toformula' => ['Write the formula.', "BaBr2 = barium bromide | Ba^2+ and Br^-\nFeCl3 = iron(III) chloride", 3],
         'toname' => ['Write the name.', 'FeCl3 = iron(III) chloride', 4],
+        'molecular' => ['The empirical formula is {empirical} and the molar mass is {molarmass} g/mol.',
+            "C4H8O2 = empirical C2H4O, 88 g/mol | times 2\nC2H4Cl2 = 24.27% C, 4.07% H, 71.65% Cl, 98.96 g/mol", 6],
         'noreaction' => ['Predict the products. If there is no reaction, type NR.', 'Ag + HCl → NR', 0],
         'versions' => ['Predict the products of {reactants} and balance the equation.',
             "HCl + NaOH → NaCl + H2O | one H+ and one OH-\n# a comment line\nH2SO4 + 2 KOH → K2SO4 + 2 H2O | two H+\n"
@@ -125,6 +127,15 @@ class qtype_chemanswer_test_helper extends question_test_helper {
      */
     public function make_chemanswer_question_toname() {
         return $this->make('toname');
+    }
+
+    /**
+     * A molecular formula found from data.
+     *
+     * @return qtype_chemanswer_question
+     */
+    public function make_chemanswer_question_molecular() {
+        return $this->make('molecular');
     }
 
     /**
@@ -222,5 +233,14 @@ class qtype_chemanswer_test_helper extends question_test_helper {
      */
     public function get_chemanswer_question_form_data_toname() {
         return $this->form('toname');
+    }
+
+    /**
+     * Form data: a molecular formula found from data.
+     *
+     * @return stdClass
+     */
+    public function get_chemanswer_question_form_data_molecular() {
+        return $this->form('molecular');
     }
 }

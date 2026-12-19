@@ -36,8 +36,8 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
         $response = $qa->get_last_qt_data();
         $chem = fn(string $t) => $question->format_text(s($t), FORMAT_HTML, $qa, 'question', 'questiontext', $question->id);
 
-        if ($question->is_naming()) {
-            return $this->naming_controls($qa, $options, $question, $response, $chem);
+        if ($question->is_single_box()) {
+            return $this->single_box_controls($qa, $options, $question, $response, $chem);
         }
 
         // One substance, with its coefficient box when it has one.
@@ -110,7 +110,7 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
     }
 
     /**
-     * A naming question: the given name or formula, and one box.
+     * A question with one box: the given name or formula (or what is asked for), and the box.
      *
      * @param question_attempt $qa
      * @param question_display_options $options
@@ -119,23 +119,30 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
      * @param callable $chem shows plain-text chemistry through the filters
      * @return string
      */
-    protected function naming_controls(
+    protected function single_box_controls(
         question_attempt $qa,
         question_display_options $options,
         qtype_chemanswer_question $question,
         array $response,
         callable $chem
     ): string {
-        $formula = (int)$question->balance === qtype_chemanswer_question::TYPE_FORMULA;
-        [$given] = $question->get_given_and_answer();
-        $compound = $question->get_compound();
-        $instructions = !$formula ? 'instructionsname' : ($compound->is_ion() ? 'instructionsion'
-            : ($compound->is_hydrate() ? 'instructionshydrate' : 'instructionsformula'));
+        if ($question->is_composition()) {
+            $molecular = (int)$question->balance === qtype_chemanswer_question::MOLECULAR;
+            $given = $label = get_string($molecular ? 'molecularformula' : 'empiricalformula', 'qtype_chemanswer');
+            $instructions = 'instructionsdata';
+        } else {
+            $formula = (int)$question->balance === qtype_chemanswer_question::TYPE_FORMULA;
+            [$given] = $question->get_given_and_answer();
+            $label = get_string($formula ? 'formulafor' : 'namefor', 'qtype_chemanswer', $given);
+            $compound = $question->get_compound();
+            $instructions = !$formula ? 'instructionsname' : ($compound->is_ion() ? 'instructionsion'
+                : ($compound->is_hydrate() ? 'instructionshydrate' : 'instructionsformula'));
+        }
         $name = $qa->get_qt_field_name('answer');
         $attr = ['type' => 'text', 'name' => $name, 'id' => $name, 'value' => $response['answer'] ?? '', 'size' => 30,
             'autocomplete' => 'off', 'autocapitalize' => 'off', 'autocorrect' => 'off', 'spellcheck' => 'false',
             'class' => 'form-control d-inline-block qtype_chemanswer_products',
-            'aria-label' => get_string($formula ? 'formulafor' : 'namefor', 'qtype_chemanswer', $given)];
+            'aria-label' => $label];
         if ($options->readonly) {
             $attr['readonly'] = 'readonly';
         }
@@ -227,7 +234,7 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
     public function correct_response(question_attempt $qa) {
         /** @var qtype_chemanswer_question $question */
         $question = $qa->get_question();
-        if ($question->is_naming()) {
+        if ($question->is_single_box()) {
             $answer = $question->get_given_and_answer()[1];
             return get_string('correctansweris', 'qtype_chemanswer', format_text(s($answer), FORMAT_HTML, ['para' => false]));
         }

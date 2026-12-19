@@ -22,6 +22,7 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use qtype_chemanswer\local\composition;
 use qtype_chemanswer\local\grader;
 use qtype_chemanswer\local\namer;
 use qtype_chemanswer\local\parser;
@@ -47,10 +48,19 @@ class qtype_chemanswer_question extends question_graded_automatically {
     /** @var int Value of $balance: the formula is given and its name is typed. */
     const TYPE_NAME = 4;
 
+    /** @var int Value of $balance: an empirical formula is found from data. */
+    const EMPIRICAL = 5;
+
+    /** @var int Value of $balance: a molecular formula is found from data. */
+    const MOLECULAR = 6;
+
     /** @var string The full key, e.g. "H2SO4 + Ca(OH)2 → CaSO4 + 2 H2O" or "Ag + HCl → NR". */
     public $keyequation;
 
-    /** @var int 1 = products and coefficients, 0 = products only, 2 = coefficients only, 3 = formula from name, 4 = name from formula. */
+    /**
+     * @var int 1 = products and coefficients, 0 = products only, 2 = coefficients only,
+     * 3 = formula from name, 4 = name from formula, 5 = empirical formula, 6 = molecular formula.
+     */
     public $balance = 1;
 
     /** @var float Share of the mark for the right products. */
@@ -183,7 +193,7 @@ class qtype_chemanswer_question extends question_graded_automatically {
      * @return bool
      */
     public function has_reactant_boxes(): bool {
-        return $this->balance && !$this->is_naming() && !$this->get_key()['nr'];
+        return $this->balance && !$this->is_single_box() && !$this->get_key()['nr'];
     }
 
     /**
@@ -196,6 +206,33 @@ class qtype_chemanswer_question extends question_graded_automatically {
     }
 
     /**
+     * Is an empirical or molecular formula found from data?
+     *
+     * @return bool
+     */
+    public function is_composition(): bool {
+        return in_array((int)$this->balance, [self::EMPIRICAL, self::MOLECULAR], true);
+    }
+
+    /**
+     * Is there just one box, for a formula or a name?
+     *
+     * @return bool
+     */
+    public function is_single_box(): bool {
+        return $this->is_naming() || $this->is_composition();
+    }
+
+    /**
+     * The data and the answer of this attempt's version, for empirical and molecular formulas.
+     *
+     * @return composition
+     */
+    public function get_composition(): composition {
+        return new composition($this->get_version()['equation'], (int)$this->balance === self::MOLECULAR);
+    }
+
+    /**
      * The compound of this attempt's version, for naming questions.
      *
      * @return namer
@@ -205,11 +242,14 @@ class qtype_chemanswer_question extends question_graded_automatically {
     }
 
     /**
-     * What a naming question shows and what is typed for it.
+     * What is shown in front of the box and what is typed in it.
      *
-     * @return string[] [given, right answer]
+     * @return string[] [given, right answer]; given is empty when the data are in the question text
      */
     public function get_given_and_answer(): array {
+        if ($this->is_composition()) {
+            return ['', $this->get_composition()->formulas[0]];
+        }
         $compound = $this->get_compound();
         $pair = [$compound->names[0], $compound->formulas[0]];
         return (int)$this->balance === self::TYPE_FORMULA ? $pair : array_reverse($pair);
@@ -262,8 +302,11 @@ class qtype_chemanswer_question extends question_graded_automatically {
      * @return array ['fraction' => 0..1, 'codes' => [...], 'spots' => [...]]
      */
     public function grade_details(array $response): array {
-        if ($this->is_naming()) {
+        if ($this->is_single_box()) {
             $typed = (string)($response['answer'] ?? '');
+            if ($this->is_composition()) {
+                return $this->get_composition()->grade($typed);
+            }
             $compound = $this->get_compound();
             return (int)$this->balance === self::TYPE_FORMULA ? $compound->grade_formula($typed) : $compound->grade_name($typed);
         }
@@ -282,7 +325,7 @@ class qtype_chemanswer_question extends question_graded_automatically {
 
     #[\Override]
     public function get_expected_data() {
-        if ($this->is_naming()) {
+        if ($this->is_single_box()) {
             return ['answer' => PARAM_RAW_TRIMMED];
         }
         $data = [];
@@ -303,7 +346,7 @@ class qtype_chemanswer_question extends question_graded_automatically {
 
     #[\Override]
     public function is_complete_response(array $response) {
-        if ($this->is_naming()) {
+        if ($this->is_single_box()) {
             return trim((string)($response['answer'] ?? '')) !== '';
         }
         if ($this->is_coefficients_only()) {
@@ -328,7 +371,7 @@ class qtype_chemanswer_question extends question_graded_automatically {
         if ($this->is_complete_response($response)) {
             return '';
         }
-        if ($this->is_naming()) {
+        if ($this->is_single_box()) {
             return get_string('pleasetypeanswer', 'qtype_chemanswer');
         }
         return get_string($this->is_coefficients_only() ? 'pleasetypecoefficients' : 'pleasetypeproducts', 'qtype_chemanswer');
@@ -352,7 +395,7 @@ class qtype_chemanswer_question extends question_graded_automatically {
 
     #[\Override]
     public function get_correct_response() {
-        if ($this->is_naming()) {
+        if ($this->is_single_box()) {
             return ['answer' => $this->get_given_and_answer()[1]];
         }
         $key = $this->get_key();
@@ -393,8 +436,9 @@ class qtype_chemanswer_question extends question_graded_automatically {
      * @return string
      */
     public function equation_text(array $response): string {
-        if ($this->is_naming()) {
-            return $this->get_given_and_answer()[0] . ': ' . trim((string)($response['answer'] ?? ''));
+        if ($this->is_single_box()) {
+            $given = $this->get_given_and_answer()[0];
+            return ($given === '' ? '' : $given . ': ') . trim((string)($response['answer'] ?? ''));
         }
         $left = [];
         foreach ($this->get_reactants() as $i => $f) {
@@ -444,7 +488,8 @@ class qtype_chemanswer_question extends question_graded_automatically {
     /**
      * Fills in {reactants}, {products}, {equation} and {note} for this attempt's version.
      *
-     * Naming questions have {name}, {formula} and {note}.
+     * Naming questions have {name}, {formula} and {note}. Empirical and molecular formula questions have {percents},
+     * {empirical}, {molarmass}, {formula} and {note}.
      *
      * @param string $text
      * @return string
@@ -452,6 +497,15 @@ class qtype_chemanswer_question extends question_graded_automatically {
     public function fill_placeholders(string $text): string {
         if (strpos($text, '{') === false) {
             return $text;
+        }
+        if ($this->is_composition()) {
+            $data = $this->get_composition();
+            $percents = implode(', ', array_map(fn($el, $p) => "$p% $el", array_keys($data->percents), $data->percents));
+            return str_replace(
+                ['{percents}', '{empirical}', '{molarmass}', '{formula}', '{note}'],
+                [s($percents), s($data->empirical), s($data->molarmass), s($data->formulas[0]), $this->get_version()['note']],
+                $text
+            );
         }
         if ($this->is_naming()) {
             $compound = $this->get_compound();

@@ -27,10 +27,12 @@ require_once(__DIR__ . '/../classes/local/parse_exception.php');
 require_once(__DIR__ . '/../classes/local/parser.php');
 require_once(__DIR__ . '/../classes/local/grader.php');
 require_once(__DIR__ . '/../classes/local/namer.php');
+require_once(__DIR__ . '/../classes/local/composition.php');
 
 use qtype_chemanswer\local\parser;
 use qtype_chemanswer\local\grader;
 use qtype_chemanswer\local\namer;
+use qtype_chemanswer\local\composition;
 use qtype_chemanswer\local\parse_exception;
 
 $pass = 0;
@@ -261,6 +263,37 @@ $wrong = new namer('BaBr = barium bromide');
 $check('naming key with a wrong formula', array_column($wrong->problems(), 'code'), ['key_formula_charges']);
 $check('naming key with peroxide', (new namer('Na2O2 = sodium peroxide'))->problems(), []);
 $check('naming key without =', $err(fn() => new namer('BaBr2')), 'pair');
+
+// Empirical and molecular formulas: line, molecular?, typed, wanted codes (none = right).
+$freon = 'C2F3Cl3 = 12.82% C, 30.42% F, 56.76% Cl';
+$chlorate = 'AlCl3O9 or Al(ClO3)3 = 9.73% Al, 38.35% Cl, 51.92% O';
+$double = 'C4H8O2 = empirical C2H4O, 88 g/mol';
+$both = 'C2H4Cl2 = 24.274% C, 4.074% H, 71.651% Cl, 98.96 g/mol';
+$data = [
+    [$freon, false, 'C2F3Cl3', []], [$freon, false, 'Cl3 F3 C2', []], [$freon, false, 'CF2Cl2', ['data_rounded']],
+    [$freon, false, 'CF1Cl1', ['data_rounded']], [$freon, false, 'C4F6Cl6', ['data_not_smallest']],
+    [$freon, false, 'C2F3', ['data_missing']], [$freon, false, 'C2F3Cl3O', ['data_extra']],
+    [$freon, false, 'C2F3Cl4', ['data_subscript']], [$freon, false, 'c2f3cl3', ['case_error']],
+    [$freon, false, '2CF3Cl3', ['formula_coefficient']], [$freon, false, 'C9F3Cl8', ['data_wrong']],
+    [$chlorate, false, 'Al(ClO3)3', []], [$chlorate, false, 'AlCl3O9', []], [$chlorate, false, 'AlClO3', ['data_wrong']],
+    [$double, true, 'C4H8O2', []], [$double, true, 'CH3COOC2H5', []], [$double, true, 'C2H4O', ['data_is_empirical']],
+    [$double, true, 'C6H12O3', ['data_wrong_multiple']], [$double, true, 'C4H8O', ['data_subscript']],
+    [$double, true, 'C4H6O3', ['data_wrong_molecular']], [$double, true, 'C4H8O2^-', ['data_charge']],
+    [$both, true, 'C2H4Cl2', []], [$both, true, 'CH2Cl', ['data_is_empirical']],
+];
+foreach ($data as [$line, $molecular, $typed, $want]) {
+    $r = (new composition($line, $molecular))->grade($typed);
+    $check("$line: $typed", [$r['fraction'], $codes($r)], [$want ? 0.0 : 1.0, $want]);
+}
+$problems = fn($line, $molecular) => array_column((new composition($line, $molecular))->problems(), 'code');
+$good = [$problems($freon, false), $problems($chlorate, false), $problems($double, true), $problems($both, true)];
+$check('data: good lines', $good, [[], [], [], []]);
+$check('data: wrong percentages', $problems('CH4 = 60% C, 40% H', false), ['key_data_percents']);
+$check('data: wrong molar mass', $problems('C4H8O2 = empirical C2H4O, 132 g/mol', true), ['key_data_mass']);
+$check('data: wrong empirical formula', $problems('C4H8O2 = empirical CH2O, 88 g/mol', true), ['key_data_empirical']);
+$check('data: not smallest', $problems('C2H2 = 92.3% C, 7.7% H', false), ['key_data_not_smallest']);
+$check('data: no molar mass', $err(fn() => new composition('C2H2 = empirical CH', true)), 'data');
+$check('data: not readable', $err(fn() => new composition('CH4 = methane', false)), 'data');
 
 echo "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

@@ -22,6 +22,7 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use qtype_chemanswer\local\composition;
 use qtype_chemanswer\local\grader;
 use qtype_chemanswer\local\namer;
 use qtype_chemanswer\local\parse_exception;
@@ -54,6 +55,8 @@ class qtype_chemanswer_edit_form extends question_edit_form {
             qtype_chemanswer_question::COEFFICIENTS_ONLY => get_string('balanceonly', 'qtype_chemanswer'),
             qtype_chemanswer_question::TYPE_FORMULA => get_string('typeformula', 'qtype_chemanswer'),
             qtype_chemanswer_question::TYPE_NAME => get_string('typename', 'qtype_chemanswer'),
+            qtype_chemanswer_question::EMPIRICAL => get_string('empirical', 'qtype_chemanswer'),
+            qtype_chemanswer_question::MOLECULAR => get_string('molecular', 'qtype_chemanswer'),
         ]);
         $mform->setDefault('balance', $this->get_default_value('balance', 1));
         $mform->addHelpButton('balance', 'balance', 'qtype_chemanswer');
@@ -71,7 +74,7 @@ class qtype_chemanswer_edit_form extends question_edit_form {
         $mform->addElement('select', 'notlowestcredit', get_string('notlowestcredit', 'qtype_chemanswer'), $credit);
         $mform->setDefault('notlowestcredit', $this->get_default_value('notlowestcredit', '0.5'));
         $mform->addHelpButton('notlowestcredit', 'notlowestcredit', 'qtype_chemanswer');
-        $mform->hideIf('notlowestcredit', 'balance', 'in', [0, 3, 4]);
+        $mform->hideIf('notlowestcredit', 'balance', 'in', [0, 3, 4, 5, 6]);
 
         $mform->addElement('selectyesno', 'showhints', get_string('showhints', 'qtype_chemanswer'));
         $mform->setDefault('showhints', $this->get_default_value('showhints', 1));
@@ -109,7 +112,13 @@ class qtype_chemanswer_edit_form extends question_edit_form {
         foreach ($versions as $i => $v) {
             $problems = [];
             try {
-                if ((int)($data['balance'] ?? 1) >= qtype_chemanswer_question::TYPE_FORMULA) {
+                $mode = (int)($data['balance'] ?? 1);
+                if ($mode >= qtype_chemanswer_question::EMPIRICAL) {
+                    $problems = array_map(
+                        fn($p) => get_string($p['code'], 'qtype_chemanswer'),
+                        (new composition($v['equation'], $mode === qtype_chemanswer_question::MOLECULAR))->problems()
+                    );
+                } else if ($mode >= qtype_chemanswer_question::TYPE_FORMULA) {
                     $problems = array_map(
                         fn($p) => get_string($p['code'], 'qtype_chemanswer'),
                         (new namer($v['equation']))->problems()
@@ -127,7 +136,8 @@ class qtype_chemanswer_edit_form extends question_edit_form {
                     }
                 }
             } catch (parse_exception $e) {
-                $problems[] = $e->errorcode === 'pair' ? get_string('key_pair', 'qtype_chemanswer')
+                $problems[] = in_array($e->errorcode, ['pair', 'data'], true)
+                    ? get_string('key_' . $e->errorcode, 'qtype_chemanswer')
                     : get_string('key_unreadable', 'qtype_chemanswer', s($e->getMessage()));
             }
             $flat = preg_replace('/\s+/', '', $v['equation']);

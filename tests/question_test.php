@@ -125,6 +125,23 @@ final class question_test extends \advanced_testcase {
         $this->assertEquals('name_needs_roman', $q->grade_details(['answer' => 'iron chloride'])['codes'][0]['code']);
     }
 
+    public function test_molecular_formula(): void {
+        $q = test_question_maker::make_question('chemanswer', 'molecular');
+        $this->assertEquals(
+            'The empirical formula is C2H4O and the molar mass is 88 g/mol.',
+            $q->fill_placeholders($q->questiontext)
+        );
+        $this->assertEquals('C4H8O2 times 2', $q->fill_placeholders('{formula} {note}'));
+        $this->assertEquals(['answer'], array_keys($q->get_expected_data()));
+        $this->assertEquals(['answer' => 'C4H8O2'], $q->get_correct_response());
+        $this->assertEquals('C4H8O2', $q->get_right_answer_summary());
+        $this->assertEqualsWithDelta(1.0, $q->grade_response(['answer' => 'O2H8C4'])[0], 1e-6);
+        $this->assertEquals('data_is_empirical', $q->grade_details(['answer' => 'C2H4O'])['codes'][0]['code']);
+        $q->start_attempt(new \question_attempt_step(), 2);
+        $this->assertEquals('24.27% C, 4.07% H, 71.65% Cl', $q->fill_placeholders('{percents}'));
+        $this->assertEquals(['answer' => 'C2H4Cl2'], $q->get_correct_response());
+    }
+
     public function test_no_reaction(): void {
         $q = test_question_maker::make_question('chemanswer', 'noreaction');
         $this->assertEqualsWithDelta(1.0, $q->grade_response(['products' => 'nr'])[0], 1e-6);
