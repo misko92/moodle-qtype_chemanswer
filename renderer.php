@@ -128,6 +128,9 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
     ): string {
         $formula = (int)$question->balance === qtype_chemanswer_question::TYPE_FORMULA;
         [$given] = $question->get_given_and_answer();
+        $compound = $question->get_compound();
+        $instructions = !$formula ? 'instructionsname' : ($compound->is_ion() ? 'instructionsion'
+            : ($compound->is_hydrate() ? 'instructionshydrate' : 'instructionsformula'));
         $name = $qa->get_qt_field_name('answer');
         $attr = ['type' => 'text', 'name' => $name, 'id' => $name, 'value' => $response['answer'] ?? '', 'size' => 30,
             'autocomplete' => 'off', 'autocapitalize' => 'off', 'autocorrect' => 'off', 'spellcheck' => 'false',
@@ -150,7 +153,7 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
             'qtype_chemanswer_equation'
         );
         $out .= html_writer::div(
-            get_string($formula ? 'instructionsformula' : 'instructionsname', 'qtype_chemanswer'),
+            get_string($instructions, 'qtype_chemanswer'),
             'qtype_chemanswer_instructions form-text text-muted'
         );
         $out .= html_writer::end_tag('div');

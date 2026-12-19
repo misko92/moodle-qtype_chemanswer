@@ -43,6 +43,8 @@ If two answers are right (Fe can form Fe^2+ or Fe^3+), join the equations with `
 
 Naming questions use pairs: `BaBr2 = barium bromide`. The same lines work in both directions, so one list makes two questions. Other accepted formulas or names are joined with `or`: `HC2H3O2 or CH3COOH = acetic acid`. In the question text and general feedback, use `{name}`, `{formula}` and `{note}`.
 
+Naming also works for polyatomic ions (`SO4^2- = sulfate`; the charge may be typed as `^2-`, `2-`, `^-2` or `-2`), hydrates (`CuSO4·5H2O = copper(II) sulfate pentahydrate`; a period or a space works for the dot), acids and molecular compounds. Each has its own hints.
+
 ## Requirements
 
 Moodle 5.2 or 5.3. filter_chemformula is recommended.
