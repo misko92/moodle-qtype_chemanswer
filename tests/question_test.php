@@ -82,6 +82,29 @@ final class question_test extends \advanced_testcase {
         $this->assertEqualsWithDelta(0.0, $q->grade_response(['products' => 'NR'])[0], 1e-6);
     }
 
+    public function test_coefficients_only(): void {
+        $q = test_question_maker::make_question('chemanswer', 'coefficients');
+        $this->assertTrue($q->is_coefficients_only());
+        $this->assertEqualsCanonicalizing(['r0', 'r1', 'p0', 'p1'], array_keys($q->get_expected_data()));
+        $right = $q->get_correct_response();
+        $this->assertEquals(['r0' => '2', 'r1' => '7', 'p0' => '4', 'p1' => '6'], $right);
+        $this->assertEqualsWithDelta(1.0, $q->grade_response($right)[0], 1e-6);
+        $double = ['r0' => '4', 'r1' => '14', 'p0' => '8', 'p1' => '12'];
+        $this->assertEqualsWithDelta(0.5, $q->grade_response($double)[0], 1e-6);
+        $this->assertEqualsWithDelta(0.0, $q->grade_response(['r0' => '2', 'r1' => '7', 'p0' => '4'])[0], 1e-6);
+        $this->assertEquals('invalid_coefficient', $q->grade_details(['r0' => '2', 'p1' => 'x'])['codes'][0]['code']);
+        $this->assertFalse($q->is_complete_response(['r0' => '', 'r1' => ' ', 'p0' => '', 'p1' => '']));
+        $this->assertNotEmpty($q->get_validation_error([]));
+        $this->assertTrue($q->is_complete_response(['p1' => '6']));
+        $this->assertEquals('2 C2H6 + 7 O2 → 4 CO2 + 6 H2O', $q->get_right_answer_summary());
+
+        // Blank and a typed 1 are the same.
+        $q->start_attempt(new \question_attempt_step(), 2);
+        $this->assertEqualsWithDelta(1.0, $q->grade_response(['r0' => '', 'r1' => '3', 'p0' => '2'])[0], 1e-6);
+        $this->assertEqualsWithDelta(1.0, $q->grade_response(['r0' => '1', 'r1' => '3', 'p0' => '2'])[0], 1e-6);
+        $this->assertEquals('N2 + 3 H2 → 2 NH3', $q->get_right_answer_summary());
+    }
+
     public function test_no_reaction(): void {
         $q = test_question_maker::make_question('chemanswer', 'noreaction');
         $this->assertEqualsWithDelta(1.0, $q->grade_response(['products' => 'nr'])[0], 1e-6);

@@ -26,8 +26,9 @@
 defined('MOODLE_INTERNAL') || die();
 
 $string['balance'] = 'Coefficients';
-$string['balance_help'] = 'Balance the equation: students type a coefficient for each reactant and the coefficients in the product box, and the coefficients are graded. Products only: no reactant boxes, and only the products are graded (for "predict the products" questions).';
+$string['balance_help'] = 'Balance the equation: students type a coefficient for each reactant and the coefficients in the product box, and the coefficients are graded. Products only: no reactant boxes, and only the products are graded (for "predict the products" questions). Coefficients only: the whole equation is shown, and students type a coefficient in front of every substance.';
 $string['balanceno'] = 'Products only (no balancing)';
+$string['balanceonly'] = 'Coefficients only (the products are shown)';
 $string['balanceyes'] = 'Balance the equation';
 $string['chargeleftright'] = 'charge: {$a->left} on the left, {$a->right} on the right';
 $string['coefficientfor'] = 'Coefficient for {$a}';
@@ -58,7 +59,10 @@ $string['hint_should_be_nr'] = 'Check whether this reaction happens at all.';
 $string['hint_written_differently'] = '{$a->input} has the right atoms, but the formula is not written the usual way.';
 $string['hint_wrong_species'] = '{$a->input} is not one of the products.';
 $string['instructionsbalance'] = 'Type a coefficient in each box (leave it blank for 1), then type all the products with their coefficients, separated by + signs, in any order.';
+$string['instructionscoefficients'] = 'Type a coefficient in each box (leave it blank for 1).';
 $string['instructionsproducts'] = 'Type all the products separated by + signs, in any order. If there is no reaction, type NR.';
+$string['key_all_ones'] = 'Every coefficient is 1, so leaving all the boxes blank would already be right. Leave this equation out of a coefficients-only question.';
+$string['key_coefficients_one'] = 'A coefficients-only question needs a real reaction with one answer (no NR and no "or").';
 $string['key_duplicate'] = 'The same substance appears more than once.';
 $string['key_line'] = 'Line {$a->line} ({$a->equation}): {$a->problems}';
 $string['key_not_balanced'] = 'The key is not balanced.';
@@ -73,6 +77,7 @@ Optional: add " | " and a note after the equation; {note} in the question text o
 $string['keyheader'] = 'Answer';
 $string['notlowestcredit'] = 'Credit when balanced but not in lowest terms';
 $string['notlowestcredit_help'] = 'Share of the coefficient mark for a correctly balanced equation whose coefficients could all be divided by the same number.';
+$string['pleasetypecoefficients'] = 'Please type at least one coefficient.';
 $string['pleasetypeproducts'] = 'Please type the products.';
 $string['pluginname'] = 'Chemistry answer';
 $string['pluginname_help'] = 'Students type chemistry, and it is graded as chemistry: products in any order, balancing checked, partial credit, and hints about common writing mistakes.';

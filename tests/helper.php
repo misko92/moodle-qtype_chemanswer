@@ -35,6 +35,7 @@ class qtype_chemanswer_test_helper extends question_test_helper {
             'H2SO4 + Ca(OH)2 → CaSO4 + 2 H2O', 1],
         'singlereplacement' => ['Predict the products. You do not have to balance the equation.',
             'Zn + CuSO4 → ZnSO4 + Cu', 0],
+        'coefficients' => ['Balance the equation.', "2 C2H6 + 7 O2 → 4 CO2 + 6 H2O\nN2 + 3 H2 → 2 NH3", 2],
         'noreaction' => ['Predict the products. If there is no reaction, type NR.', 'Ag + HCl → NR', 0],
         'versions' => ['Predict the products of {reactants} and balance the equation.',
             "HCl + NaOH → NaCl + H2O | one H+ and one OH-\n# a comment line\nH2SO4 + 2 KOH → K2SO4 + 2 H2O | two H+\n"
@@ -95,6 +96,15 @@ class qtype_chemanswer_test_helper extends question_test_helper {
      */
     public function make_chemanswer_question_noreaction() {
         return $this->make('noreaction');
+    }
+
+    /**
+     * A question where only the coefficients are typed.
+     *
+     * @return qtype_chemanswer_question
+     */
+    public function make_chemanswer_question_coefficients() {
+        return $this->make('coefficients');
     }
 
     /**
@@ -165,5 +175,14 @@ class qtype_chemanswer_test_helper extends question_test_helper {
      */
     public function get_chemanswer_question_form_data_noreaction() {
         return $this->form('noreaction');
+    }
+
+    /**
+     * Form data for the coefficients-only question.
+     *
+     * @return stdClass
+     */
+    public function get_chemanswer_question_form_data_coefficients() {
+        return $this->form('coefficients');
     }
 }

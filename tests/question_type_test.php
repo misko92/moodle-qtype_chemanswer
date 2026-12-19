@@ -73,5 +73,10 @@ final class question_type_test extends \advanced_testcase {
         $saved = $generator->create_question('chemanswer', 'singlereplacement', ['category' => $category->id]);
         $q = question_bank::load_question($saved->id);
         $this->assertEqualsWithDelta(1.0, $q->grade_response(['products' => 'Cu + ZnSO4'])[0], 1e-6);
+        // The coefficients-only setting is kept.
+        $saved = $generator->create_question('chemanswer', 'coefficients', ['category' => $category->id]);
+        $q = question_bank::load_question($saved->id);
+        $this->assertTrue($q->is_coefficients_only());
+        $this->assertEqualsWithDelta(1.0, $q->grade_response($q->get_correct_response())[0], 1e-6);
     }
 }

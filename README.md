@@ -13,6 +13,8 @@ A Moodle question type where students type chemistry, and it is graded as chemis
 - Chemistry is typed as plain text (H2O, Ca(OH)2, SO4^2-). filter_chemformula shows the reactants, the answer and the hints with proper subscripts.
 - **Products only** questions (predict the products, no balancing) have no reactant boxes. For no-reaction questions the answer is `NR`.
 
+- **Coefficients only** questions show the whole equation with a coefficient box in front of every substance. Blank still counts as 1.
+
 ## Grading
 
 - Products are matched to the key in any order. A product typed twice counts once and is flagged.
@@ -28,6 +30,7 @@ A Moodle question type where students type chemistry, and it is graded as chemis
   - diatomic elements written as single atoms;
   - ionic formulas whose charges don't add to zero;
   - a product typed twice, a missing product or an extra product.
+- **Coefficients only:** full marks for the balanced equation in lowest terms, part of the mark (50% by default) when it is balanced but not in lowest terms, otherwise 0. The edit form refuses equations whose coefficients are all 1, because leaving every box blank would already be right.
 - P and S are ordinary single-atom elements. Only H, N, O, F, Cl, Br and I are treated as diatomic.
 
 ## The key

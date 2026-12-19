@@ -152,6 +152,38 @@ class grader {
     }
 
     /**
+     * Grades coefficients typed in front of the key's own substances (the whole equation is shown).
+     *
+     * @param string[] $reactants coefficients as typed, in the key's order
+     * @param string[] $products coefficients as typed, in the key's order
+     * @return array see grade()
+     */
+    public function grade_given_equation(array $reactants, array $products): array {
+        $terms = [];
+        foreach ($this->key['right'] as $i => $k) {
+            $typed = trim((string)($products[$i] ?? ''));
+            $c = $this->read_coef($typed);
+            if ($c === false) {
+                $codes = [['code' => 'invalid_coefficient', 'a' => ['input' => $typed]]];
+                return ['fraction' => 0.0, 'codes' => $codes, 'spots' => []];
+            }
+            $terms[$i] = ['coef' => $c, 'formula' => $k['formula']];
+        }
+        $match = array_combine(array_keys($terms), array_keys($terms));
+        [$fraction, $codes] = $this->grade_coefficients($reactants, $terms, $match);
+        return ['fraction' => round($fraction, 7), 'codes' => $codes, 'spots' => []];
+    }
+
+    /**
+     * Is every coefficient of the key 1? Such an equation is no use when only coefficients are typed: blank is already right.
+     *
+     * @return bool
+     */
+    public function key_all_ones(): bool {
+        return max(array_map(fn($t) => $t['coef'] ?? 1, array_merge($this->key['left'], $this->key['right'])) ?: [1]) === 1;
+    }
+
+    /**
      * Grades a response against one equation of the key.
      *
      * @param array $response see grade()

@@ -30,15 +30,19 @@ use qtype_chemanswer\local\parser;
  *
  * Response fields: r0, r1, ... (coefficients typed for the reactants, in the key's order, blank = 1)
  * and products (the whole product side as typed, e.g. "CaSO4 + 2 H2O", products in any order).
+ * When only the coefficients are typed there is no products field, but p0, p1, ... (product coefficients, blank = 1).
  *
  * @copyright  2026 Lukasz Miskowicz
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class qtype_chemanswer_question extends question_graded_automatically {
+    /** @var int Value of $balance: the whole equation is shown and only the coefficients are typed. */
+    const COEFFICIENTS_ONLY = 2;
+
     /** @var string The full key, e.g. "H2SO4 + Ca(OH)2 → CaSO4 + 2 H2O" or "Ag + HCl → NR". */
     public $keyequation;
 
-    /** @var int 1 = coefficients are graded, 0 = products only. */
+    /** @var int 1 = products and coefficients, 0 = products only, 2 = coefficients only (the products are shown). */
     public $balance = 1;
 
     /** @var float Share of the mark for the right products. */
@@ -175,6 +179,24 @@ class qtype_chemanswer_question extends question_graded_automatically {
     }
 
     /**
+     * Is the whole equation shown, with a coefficient box in front of every substance?
+     *
+     * @return bool
+     */
+    public function is_coefficients_only(): bool {
+        return (int)$this->balance === self::COEFFICIENTS_ONLY && !$this->get_key()['nr'];
+    }
+
+    /**
+     * The product formulas of the key.
+     *
+     * @return string[]
+     */
+    public function get_products(): array {
+        return array_map(fn($t) => $t['formula']['norm'], $this->get_key()['right']);
+    }
+
+    /**
      * The reactant formulas, as shown to students.
      *
      * @return string[]
@@ -209,12 +231,23 @@ class qtype_chemanswer_question extends question_graded_automatically {
                 $reactants[] = (string)($response['r' . $i] ?? '');
             }
         }
+        if ($this->is_coefficients_only()) {
+            $products = array_map(fn($i) => (string)($response['p' . $i] ?? ''), array_keys($this->get_products()));
+            return $this->get_grader()->grade_given_equation($reactants, $products);
+        }
         return $this->get_grader()->grade(['reactants' => $reactants, 'products' => (string)($response['products'] ?? '')]);
     }
 
     #[\Override]
     public function get_expected_data() {
-        $data = ['products' => PARAM_RAW_TRIMMED];
+        $data = [];
+        if ($this->is_coefficients_only()) {
+            foreach (array_keys($this->get_products()) as $i) {
+                $data['p' . $i] = PARAM_RAW_TRIMMED;
+            }
+        } else {
+            $data['products'] = PARAM_RAW_TRIMMED;
+        }
         if ($this->has_reactant_boxes()) {
             foreach (array_keys($this->get_reactants()) as $i) {
                 $data['r' . $i] = PARAM_RAW_TRIMMED;
@@ -225,6 +258,15 @@ class qtype_chemanswer_question extends question_graded_automatically {
 
     #[\Override]
     public function is_complete_response(array $response) {
+        if ($this->is_coefficients_only()) {
+            // Blank means 1, so one typed coefficient is enough; with none, the question was not answered.
+            foreach (array_keys($this->get_expected_data()) as $field) {
+                if (trim((string)($response[$field] ?? '')) !== '') {
+                    return true;
+                }
+            }
+            return false;
+        }
         return isset($response['products']) && trim((string)$response['products']) !== '';
     }
 
@@ -235,7 +277,10 @@ class qtype_chemanswer_question extends question_graded_automatically {
 
     #[\Override]
     public function get_validation_error(array $response) {
-        return $this->is_complete_response($response) ? '' : get_string('pleasetypeproducts', 'qtype_chemanswer');
+        if ($this->is_complete_response($response)) {
+            return '';
+        }
+        return get_string($this->is_coefficients_only() ? 'pleasetypecoefficients' : 'pleasetypeproducts', 'qtype_chemanswer');
     }
 
     #[\Override]
@@ -262,6 +307,12 @@ class qtype_chemanswer_question extends question_graded_automatically {
             foreach ($key['left'] as $i => $t) {
                 $out['r' . $i] = (string)($t['coef'] ?? 1);
             }
+        }
+        if ($this->is_coefficients_only()) {
+            foreach ($key['right'] as $i => $t) {
+                $out['p' . $i] = (string)($t['coef'] ?? 1);
+            }
+            return $out;
         }
         $out['products'] = $this->key_products_text();
         return $out;
@@ -292,6 +343,14 @@ class qtype_chemanswer_question extends question_graded_automatically {
         foreach ($this->get_reactants() as $i => $f) {
             $c = $this->has_reactant_boxes() ? trim((string)($response['r' . $i] ?? '')) : '';
             $left[] = ($c !== '' ? $c . ' ' : '') . $f;
+        }
+        if ($this->is_coefficients_only()) {
+            $right = [];
+            foreach ($this->get_products() as $i => $f) {
+                $c = trim((string)($response['p' . $i] ?? ''));
+                $right[] = ($c !== '' ? $c . ' ' : '') . $f;
+            }
+            return implode(' + ', $left) . ' → ' . implode(' + ', $right);
         }
         return implode(' + ', $left) . ' → ' . trim((string)($response['products'] ?? ''));
     }

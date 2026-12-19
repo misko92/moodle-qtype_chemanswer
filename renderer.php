@@ -36,12 +36,12 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
         $response = $qa->get_last_qt_data();
         $chem = fn(string $t) => $question->format_text(s($t), FORMAT_HTML, $qa, 'question', 'questiontext', $question->id);
 
-        $parts = [];
-        foreach ($question->get_reactants() as $i => $formula) {
+        // One substance, with its coefficient box when it has one.
+        $term = function (string $field, string $formula, bool $box) use ($qa, $options, $response, $chem) {
             $bit = '';
-            if ($question->has_reactant_boxes()) {
-                $name = $qa->get_qt_field_name('r' . $i);
-                $attr = ['type' => 'text', 'name' => $name, 'id' => $name, 'value' => $response['r' . $i] ?? '',
+            if ($box) {
+                $name = $qa->get_qt_field_name($field);
+                $attr = ['type' => 'text', 'name' => $name, 'id' => $name, 'value' => $response[$field] ?? '',
                     'size' => 2, 'inputmode' => 'numeric', 'autocomplete' => 'off', 'spellcheck' => 'false',
                     'class' => 'form-control d-inline-block qtype_chemanswer_coef',
                     'aria-label' => get_string('coefficientfor', 'qtype_chemanswer', $formula)];
@@ -51,34 +51,53 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
                 $bit .= html_writer::empty_tag('input', $attr) . ' ';
             }
             $bit .= html_writer::span($chem($formula), 'qtype_chemanswer_formula');
-            $parts[] = html_writer::span($bit, 'qtype_chemanswer_term');
+            return html_writer::span($bit, 'qtype_chemanswer_term');
+        };
+        $plus = ' <span class="qtype_chemanswer_plus">+</span> ';
+
+        $parts = [];
+        foreach ($question->get_reactants() as $i => $formula) {
+            $parts[] = $term('r' . $i, $formula, $question->has_reactant_boxes());
         }
 
-        $name = $qa->get_qt_field_name('products');
-        $attr = ['type' => 'text', 'name' => $name, 'id' => $name, 'value' => $response['products'] ?? '',
-            'size' => 30, 'autocomplete' => 'off', 'autocapitalize' => 'off', 'autocorrect' => 'off', 'spellcheck' => 'false',
-            'class' => 'form-control d-inline-block qtype_chemanswer_products',
-            'aria-label' => get_string('productsbox', 'qtype_chemanswer')];
-        if ($options->readonly) {
-            $attr['readonly'] = 'readonly';
-        }
+        $feedbackclass = '';
         $feedbackimg = '';
         if ($options->correctness && $question->is_complete_response($response)) {
             $fraction = $question->grade_details($response)['fraction'];
-            $attr['class'] .= ' ' . $this->feedback_class($fraction);
+            $feedbackclass = ' ' . $this->feedback_class($fraction);
             $feedbackimg = $this->feedback_image($fraction);
         }
-        $line = implode(' <span class="qtype_chemanswer_plus">+</span> ', $parts)
+        if ($question->is_coefficients_only()) {
+            $right = [];
+            foreach ($question->get_products() as $i => $formula) {
+                $right[] = $term('p' . $i, $formula, true);
+            }
+            $products = implode($plus, $right);
+            $instructions = 'instructionscoefficients';
+        } else {
+            $name = $qa->get_qt_field_name('products');
+            $attr = ['type' => 'text', 'name' => $name, 'id' => $name, 'value' => $response['products'] ?? '',
+                'size' => 30, 'autocomplete' => 'off', 'autocapitalize' => 'off', 'autocorrect' => 'off',
+                'spellcheck' => 'false',
+                'class' => 'form-control d-inline-block qtype_chemanswer_products' . $feedbackclass,
+                'aria-label' => get_string('productsbox', 'qtype_chemanswer')];
+            if ($options->readonly) {
+                $attr['readonly'] = 'readonly';
+            }
+            $products = html_writer::empty_tag('input', $attr);
+            $instructions = $question->has_reactant_boxes() ? 'instructionsbalance' : 'instructionsproducts';
+        }
+        $line = implode($plus, $parts)
             . ' <span class="qtype_chemanswer_arrow" aria-label="' . s(get_string('yields', 'qtype_chemanswer')) . '">→</span> '
-            . html_writer::empty_tag('input', $attr) . $feedbackimg;
+            . $products . $feedbackimg;
 
         $out = html_writer::tag('div', $question->format_questiontext($qa), ['class' => 'qtext']);
         $out .= html_writer::start_tag('div', ['class' => 'ablock']);
         $out .= html_writer::div($line, 'qtype_chemanswer_equation');
-        $out .= html_writer::div(get_string(
-            $question->has_reactant_boxes() ? 'instructionsbalance' : 'instructionsproducts',
-            'qtype_chemanswer'
-        ), 'qtype_chemanswer_instructions form-text text-muted');
+        $out .= html_writer::div(
+            get_string($instructions, 'qtype_chemanswer'),
+            'qtype_chemanswer_instructions form-text text-muted'
+        );
         $out .= html_writer::end_tag('div');
         if ($qa->get_state() == question_state::$invalid) {
             $out .= html_writer::div($question->get_validation_error($response), 'validationerror');

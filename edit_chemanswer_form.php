@@ -24,6 +24,7 @@
 
 use qtype_chemanswer\local\grader;
 use qtype_chemanswer\local\parse_exception;
+use qtype_chemanswer\local\parser;
 
 /**
  * Editing form: the key equation, products only or balanced, partial credit and feedback.
@@ -49,6 +50,7 @@ class qtype_chemanswer_edit_form extends question_edit_form {
         $mform->addElement('select', 'balance', get_string('balance', 'qtype_chemanswer'), [
             1 => get_string('balanceyes', 'qtype_chemanswer'),
             0 => get_string('balanceno', 'qtype_chemanswer'),
+            qtype_chemanswer_question::COEFFICIENTS_ONLY => get_string('balanceonly', 'qtype_chemanswer'),
         ]);
         $mform->setDefault('balance', $this->get_default_value('balance', 1));
         $mform->addHelpButton('balance', 'balance', 'qtype_chemanswer');
@@ -60,7 +62,7 @@ class qtype_chemanswer_edit_form extends question_edit_form {
         $mform->addElement('select', 'speciesweight', get_string('speciesweight', 'qtype_chemanswer'), $shares);
         $mform->setDefault('speciesweight', $this->get_default_value('speciesweight', '0.5'));
         $mform->addHelpButton('speciesweight', 'speciesweight', 'qtype_chemanswer');
-        $mform->hideIf('speciesweight', 'balance', 'eq', 0);
+        $mform->hideIf('speciesweight', 'balance', 'neq', 1);
 
         $credit = ['0' => '0%'] + $shares + ['1' => '100%'];
         $mform->addElement('select', 'notlowestcredit', get_string('notlowestcredit', 'qtype_chemanswer'), $credit);
@@ -106,6 +108,14 @@ class qtype_chemanswer_edit_form extends question_edit_form {
             try {
                 $grader = new grader($v['equation'], ['balance' => !empty($data['balance'])]);
                 $problems = array_map(fn($p) => get_string($p['code'], 'qtype_chemanswer'), $grader->key_problems());
+                if ((int)($data['balance'] ?? 1) === qtype_chemanswer_question::COEFFICIENTS_ONLY) {
+                    $arrowparts = explode('→', parser::tidy($v['equation']));
+                    if (count(grader::alternatives($v['equation'])) > 1 || grader::is_nr($arrowparts[1] ?? '')) {
+                        $problems[] = get_string('key_coefficients_one', 'qtype_chemanswer');
+                    } else if ($grader->key_all_ones()) {
+                        $problems[] = get_string('key_all_ones', 'qtype_chemanswer');
+                    }
+                }
             } catch (parse_exception $e) {
                 $problems[] = get_string('key_unreadable', 'qtype_chemanswer', s($e->getMessage()));
             }

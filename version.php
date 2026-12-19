@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'qtype_chemanswer';
-$plugin->version = 2026121801;
+$plugin->version = 2026121900;
 $plugin->requires = 2026042000; // Moodle 5.2.
 $plugin->supported = [502, 503];
 $plugin->maturity = MATURITY_ALPHA;
-$plugin->release = '0.2.1';
+$plugin->release = '0.3.0';

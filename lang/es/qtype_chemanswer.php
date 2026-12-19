@@ -26,8 +26,9 @@
 defined('MOODLE_INTERNAL') || die();
 
 $string['balance'] = 'Coeficientes';
-$string['balance_help'] = 'Balancear la ecuación: los estudiantes escriben un coeficiente para cada reactivo y los coeficientes en la casilla de productos, y se califican los coeficientes. Solo productos: no hay casillas para los reactivos y solo se califican los productos (para preguntas de "predice los productos").';
+$string['balance_help'] = 'Balancear la ecuación: los estudiantes escriben un coeficiente para cada reactivo y los coeficientes en la casilla de productos, y se califican los coeficientes. Solo productos: no hay casillas para los reactivos y solo se califican los productos (para preguntas de "predice los productos"). Solo coeficientes: se muestra la ecuación completa y los estudiantes escriben un coeficiente delante de cada sustancia.';
 $string['balanceno'] = 'Solo productos (sin balancear)';
+$string['balanceonly'] = 'Solo coeficientes (se muestran los productos)';
 $string['balanceyes'] = 'Balancear la ecuación';
 $string['chargeleftright'] = 'carga: {$a->left} a la izquierda, {$a->right} a la derecha';
 $string['coefficientfor'] = 'Coeficiente de {$a}';
@@ -58,7 +59,10 @@ $string['hint_should_be_nr'] = 'Revisa si esta reacción ocurre.';
 $string['hint_written_differently'] = '{$a->input} tiene los átomos correctos, pero la fórmula no está escrita de la forma habitual.';
 $string['hint_wrong_species'] = '{$a->input} no es uno de los productos.';
 $string['instructionsbalance'] = 'Escribe un coeficiente en cada casilla (déjala vacía para 1) y luego escribe todos los productos con sus coeficientes, separados por signos +, en cualquier orden.';
+$string['instructionscoefficients'] = 'Escribe un coeficiente en cada casilla (déjala vacía para 1).';
 $string['instructionsproducts'] = 'Escribe todos los productos separados por signos +, en cualquier orden. Si no hay reacción, escribe NR.';
+$string['key_all_ones'] = 'Todos los coeficientes son 1, así que dejar todas las casillas vacías ya sería correcto. No uses esta ecuación en una pregunta de solo coeficientes.';
+$string['key_coefficients_one'] = 'Una pregunta de solo coeficientes necesita una reacción real con una sola respuesta (sin NR y sin "or").';
 $string['key_duplicate'] = 'La misma sustancia aparece más de una vez.';
 $string['key_line'] = 'Línea {$a->line} ({$a->equation}): {$a->problems}';
 $string['key_not_balanced'] = 'La respuesta no está balanceada.';
@@ -73,6 +77,7 @@ Opcional: agrega " | " y una nota después de la ecuación; {note} en el texto d
 $string['keyheader'] = 'Respuesta';
 $string['notlowestcredit'] = 'Crédito si está balanceada pero no con los números más pequeños';
 $string['notlowestcredit_help'] = 'Parte de la nota de los coeficientes para una ecuación bien balanceada cuyos coeficientes se podrían dividir todos entre el mismo número.';
+$string['pleasetypecoefficients'] = 'Escribe al menos un coeficiente.';
 $string['pleasetypeproducts'] = 'Escribe los productos.';
 $string['pluginname'] = 'Respuesta química';
 $string['pluginname_help'] = 'Los estudiantes escriben química y se califica como química: productos en cualquier orden, balanceo revisado, crédito parcial y pistas sobre errores comunes al escribir.';
