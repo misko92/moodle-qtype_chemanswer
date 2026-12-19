@@ -163,6 +163,22 @@ final class question_test extends \advanced_testcase {
         $this->assertEqualsWithDelta(1.0, $q->grade_response(['answer' => 'zinc'])[0], 1e-6);
     }
 
+    public function test_dissociation(): void {
+        $q = test_question_maker::make_question('chemanswer', 'dissociation');
+        $this->assertEquals('Write the ions of CaCl2.', $q->fill_placeholders($q->questiontext));
+        $this->assertEquals('Ca^2+ + 2 Cl^-: twice', $q->fill_placeholders('{ions}: {note}'));
+        $this->assertEquals(['answer'], array_keys($q->get_expected_data()));
+        $this->assertEquals(['answer' => 'Ca^2+ + 2 Cl^-'], $q->get_correct_response());
+        $this->assertEquals('CaCl2 → Ca^2+ + 2 Cl^-', $q->get_right_answer_summary());
+        $this->assertEqualsWithDelta(1.0, $q->grade_response(['answer' => 'Ca^2+ + 2Cl^-'])[0], 1e-6);
+        $this->assertTrue($q->is_complete_response(['answer' => 'Ca^2+ + 2Cl^-']));
+        $this->assertFalse($q->is_complete_response(['answer' => 'Ca2+ + 2Cl-']));
+        $this->assertTrue($q->is_gradable_response(['answer' => 'Ca2+ + 2Cl-']));
+        $this->assertStringContainsString('caret', $q->get_validation_error(['answer' => 'Ca2+ + 2Cl-']));
+        $this->assertFalse($q->is_gradable_response(['answer' => ' ']));
+        $this->assertEqualsWithDelta(0.5, $q->grade_response(['answer' => 'Ca^2+ + Cl^-'])[0], 1e-6);
+    }
+
     public function test_no_reaction(): void {
         $q = test_question_maker::make_question('chemanswer', 'noreaction');
         $this->assertEqualsWithDelta(1.0, $q->grade_response(['products' => 'nr'])[0], 1e-6);

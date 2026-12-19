@@ -41,6 +41,7 @@ class qtype_chemanswer_test_helper extends question_test_helper {
         'molecular' => ['The empirical formula is {empirical} and the molar mass is {molarmass} g/mol.',
             "C4H8O2 = empirical C2H4O, 88 g/mol | times 2\nC2H4Cl2 = 24.27% C, 4.07% H, 71.65% Cl, 98.96 g/mol", 6],
         'configuration' => ['Write the configuration of {element} ({symbol}).', "Al | 13 electrons\nZn", 7],
+        'dissociation' => ['Write the ions of {compound}.', "CaCl2 → Ca^2+ + 2 Cl^- | twice\nNaCl → Na^+ + Cl^-", 11],
         'noreaction' => ['Predict the products. If there is no reaction, type NR.', 'Ag + HCl → NR', 0],
         'versions' => ['Predict the products of {reactants} and balance the equation.',
             "HCl + NaOH → NaCl + H2O | one H+ and one OH-\n# a comment line\nH2SO4 + 2 KOH → K2SO4 + 2 H2O | two H+\n"
@@ -146,6 +147,15 @@ class qtype_chemanswer_test_helper extends question_test_helper {
      */
     public function make_chemanswer_question_configuration() {
         return $this->make('configuration');
+    }
+
+    /**
+     * The ions of a dissolving compound.
+     *
+     * @return qtype_chemanswer_question
+     */
+    public function make_chemanswer_question_dissociation() {
+        return $this->make('dissociation');
     }
 
     /**
@@ -261,5 +271,14 @@ class qtype_chemanswer_test_helper extends question_test_helper {
      */
     public function get_chemanswer_question_form_data_configuration() {
         return $this->form('configuration');
+    }
+
+    /**
+     * Form data: the ions of a dissolving compound.
+     *
+     * @return stdClass
+     */
+    public function get_chemanswer_question_form_data_dissociation() {
+        return $this->form('dissociation');
     }
 }

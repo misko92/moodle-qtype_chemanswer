@@ -29,12 +29,14 @@ require_once(__DIR__ . '/../classes/local/grader.php');
 require_once(__DIR__ . '/../classes/local/namer.php');
 require_once(__DIR__ . '/../classes/local/composition.php');
 require_once(__DIR__ . '/../classes/local/configuration.php');
+require_once(__DIR__ . '/../classes/local/dissociation.php');
 
 use qtype_chemanswer\local\parser;
 use qtype_chemanswer\local\grader;
 use qtype_chemanswer\local\namer;
 use qtype_chemanswer\local\composition;
 use qtype_chemanswer\local\configuration;
+use qtype_chemanswer\local\dissociation;
 use qtype_chemanswer\local\parse_exception;
 
 $pass = 0;
@@ -200,20 +202,21 @@ $naming = [
     ['CaHPO4 = calcium hydrogen phosphate', 'n', 'calcium dihydrogen phosphate', ['name_last_word']],
     ['KClO = potassium hypochlorite', 'n', 'potassium chlorite', ['name_last_word']],
     ['SO4^2- = sulfate', 'f', 'SO4^2-', []],
-    ['SO4^2- = sulfate', 'f', 'SO42-', []],
-    ['SO4^2- = sulfate', 'f', 'SO4 2-', []],
+    ['SO4^2- = sulfate', 'f', 'SO₄²⁻', []], ['NH4^+ = ammonium', 'f', 'NH₄⁺', []], ['NH4^+ = ammonium', 'f', 'NH4^+1', []],
+    ['SO4^2- = sulfate', 'f', 'SO42-', ['ions_caret']],
+    ['SO4^2- = sulfate', 'f', 'SO4 2-', ['ions_caret']],
     ['SO4^2- = sulfate', 'f', 'SO4^-2', []],
-    ['SO4^2- = sulfate', 'f', 'SO4-2', []],
+    ['SO4^2- = sulfate', 'f', 'SO4-2', ['ions_caret']],
     ['SO4^2- = sulfate', 'f', 'SO₄²⁻', []],
     ['SO4^2- = sulfate', 'f', 'SO4', ['ion_charge_missing']],
     ['SO4^2- = sulfate', 'f', 'SO4^-', ['ion_charge_wrong']],
     ['SO4^2- = sulfate', 'f', 'SO3^2-', ['formula_wrong']],
     ['SO4^2- = sulfate', 'f', 'so4^2-', ['case_error']],
-    ['NH4^+ = ammonium', 'f', 'NH4+', []],
+    ['NH4^+ = ammonium', 'f', 'NH4+', ['ions_caret']],
     ['NH4^+ = ammonium', 'f', 'NH4^+1', []],
-    ['NH4^+ = ammonium', 'f', 'NH4 +', []],
+    ['NH4^+ = ammonium', 'f', 'NH4 +', ['ions_caret']],
     ['NH4^+ = ammonium', 'f', 'NH4^1+', []],
-    ['C2H3O2^- or CH3COO^- = acetate', 'f', 'CH3COO-', []],
+    ['C2H3O2^- or CH3COO^- = acetate', 'f', 'CH3COO-', ['ions_caret']],
     ['SO4^2- = sulfate', 'n', 'Sulfate ion', []],
     ['SO4^2- = sulfate', 'n', 'sulfite', ['name_wrong']],
     ['SO4^2- = sulfate', 'n', 'sulfat', ['name_spelling']],
@@ -346,6 +349,59 @@ $check('configuration: names', [$c->name(), $c->name('es_mx')], ['phosphorus', '
 $c = new configuration('Cr = [Ar] 4s1 3d4', 1);
 $check('configuration: wrong key', $c->problems(), [['code' => 'key_configuration_electrons']]);
 $check('configuration: not an element', $err(fn() => new configuration('Xx', 0)), 'configuration');
+
+// Dissociation: compound, typed, fraction, wanted codes.
+$keys = [
+    'CaCl2' => 'CaCl2 → Ca^2+ + 2 Cl^-', 'NaCl' => 'NaCl → Na^+ + Cl^-', 'Na2S' => 'Na2S → 2 Na^+ + S^2-',
+    'Al2(SO4)3' => 'Al2(SO4)3 → 2 Al^3+ + 3 SO4^2-', '(NH4)3PO4' => '(NH4)3PO4 → 3 NH4^+ + PO4^3-',
+    'KNO3' => 'KNO3 → K^+ + NO3^-', 'Mg(C2H3O2)2' => 'Mg(C2H3O2)2 → Mg^2+ + 2 C2H3O2^-',
+];
+$right = [
+    'CaCl2' => ['Ca^2+ + 2 Cl^-', 'Ca^2+ + 2Cl^-', 'Ca^2++2Cl^-', 'Ca^+2 + 2Cl^-1', 'Ca²⁺ + 2 Cl⁻', 'Ca^2+, 2Cl^-',
+        '2Cl^- + Ca^2+', 'Ca^2+(aq) + 2 Cl^-(aq)', 'Ca^2+ (aq) + 2 Cl^- (aq)', '1 Ca ^2+ + 2 Cl ^1-', 'Ca^(2+) + 2Cl^(-)',
+        'CaCl2 -> Ca^2+ + 2Cl^-', '1Ca^2+ and 2Cl^-', 'CaCl2(s) → Ca^2+(aq) + 2Cl^-(aq)'],
+    'NaCl' => ['Na^+ + Cl^-', 'Na^++Cl^-', 'Na^+1 + Cl^-1', 'Cl^- + Na^+', 'Na^1+ + Cl^1-', 'Na⁺ + Cl⁻'],
+    'Na2S' => ['2Na^+ + S^2-', '2 Na^+ + S^2-', '2Na^+1+S^-2', '2Na^++S^2-'],
+    'Al2(SO4)3' => ['2Al^3+ + 3SO4^2-', '2Al^+3 + 3SO4^-2', '2Al³⁺ + 3SO₄²⁻', '2Al^3+ + 3(SO4)^2-', '3 SO4 ^2- + 2 Al ^3+'],
+    '(NH4)3PO4' => ['3NH4^+ + PO4^3-', '3NH4^+1 + PO4^-3'],
+    'KNO3' => ['K^+ + NO3^-', 'NO3^- + K^+'],
+    'Mg(C2H3O2)2' => ['Mg^2+ + 2C2H3O2^-', 'Mg^2+ + 2 CH3COO^-'],
+];
+foreach ($right as $compound => $answers) {
+    foreach ($answers as $typed) {
+        $r = (new dissociation($keys[$compound]))->grade($typed);
+        $check("$compound: $typed", [$r['fraction'], $codes($r)], [1.0, []]);
+    }
+}
+$wrong = [
+    ['CaCl2', 'Ca2+ + 2Cl-', 0.0, ['ions_caret']], ['CaCl2', 'Ca+2 + 2Cl-1', 0.0, ['ions_caret']],
+    ['CaCl2', 'Ca2++2Cl-', 0.0, ['ions_caret']], ['CaCl2', 'Ca^2+ + 2Cl-', 0.25, ['ions_caret']],
+    ['Al2(SO4)3', '2Al3+ + 3SO42-', 0.0, ['ions_caret']], ['KNO3', 'K+ + NO3-', 0.0, ['ions_caret']],
+    ['CaCl2', 'Ca^2+ + Cl^-', 0.5, ['ions_coefficient']], ['CaCl2', '2Ca^2+ + 4Cl^-', 0.75, ['ions_multiple']],
+    ['CaCl2', 'Ca^2+ + Cl^2-', 0.25, ['ions_charge']], ['CaCl2', 'Ca^2+ + Cl2^-', 0.25, ['ions_subscript']],
+    ['CaCl2', 'Ca^2+ + Cl2', 0.25, ['ions_subscript']], ['CaCl2', 'Ca^2+ + Cl^- + Cl^-', 0.5, ['ions_twice']],
+    ['CaCl2', 'Ca + 2Cl', 0.0, ['ions_no_charge', 'ions_no_charge']], ['CaCl2', 'Ca^+ + 2Cl^-', 0.25, ['ions_charge']],
+    ['CaCl2', 'Ca^2+', 0.25, ['ions_missing']], ['CaCl2', 'CaCl2', 0.0, ['ions_not_separated']],
+    ['CaCl2', 'ca^2+ + 2cl^-', 0.0, ['case_error']], ['CaCl2', 'Ca^2+ 2Cl^-', 0.0, ['ions_plus']],
+    ['CaCl2', 'calcium and chloride', 0.0, ['ions_unreadable']], ['CaCl2', '+', 0.0, ['ions_unreadable']],
+    ['CaCl2', 'Na^+ + 2Cl^-', 0.25, ['ions_other']], ['NaCl', 'Na^+Cl^-', 0.0, ['ions_plus']],
+    ['NaCl', 'Na^2+ + Cl^-', 0.25, ['ions_charge']], ['Na2S', 'Na2^+ + S^2-', 0.25, ['ions_subscript']],
+    ['KNO3', 'K^+ + N^3- + 3O^2-', 0.1666667, ['ions_split', 'ions_split']],
+    ['KNO3', 'K^+ + NO2^-', 0.25, ['ions_polyatomic']], ['Al2(SO4)3', '2Al^3+ + (SO4)3^2-', 0.25, ['ions_subscript']],
+    ['Al2(SO4)3', '3Al^3+ + 2SO4^2-', 0.5, ['ions_coefficient']],
+];
+foreach ($wrong as [$compound, $typed, $fraction, $want]) {
+    $r = (new dissociation($keys[$compound]))->grade($typed);
+    $check("$compound: $typed", [$r['fraction'], $codes($r)], [$fraction, $want]);
+}
+$start = microtime(true);
+(new dissociation($keys['CaCl2']))->grade(str_repeat('Ca2+2+(2)3-+', 20));
+(new dissociation($keys['CaCl2']))->grade(str_repeat('H2+', 60));
+$check('dissociation: nonsense is read quickly', microtime(true) - $start < 1, true);
+$check('dissociation: good keys', array_filter($keys, fn($k) => (new dissociation($k))->problems()), []);
+$check('dissociation: answer', (new dissociation($keys['Na2S']))->answer(), '2 Na^+ + S^2-');
+$d = new dissociation('CaCl2 → Ca^2+ + Cl^-');
+$check('dissociation: key not balanced', $d->problems(), [['code' => 'key_dissociation_balance']]);
 
 echo "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

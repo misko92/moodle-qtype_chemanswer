@@ -66,7 +66,7 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
 
         $feedbackclass = '';
         $feedbackimg = '';
-        if ($options->correctness && $question->is_complete_response($response)) {
+        if ($options->correctness && $question->is_gradable_response($response)) {
             $fraction = $question->grade_details($response)['fraction'];
             $feedbackclass = ' ' . $this->feedback_class($fraction);
             $feedbackimg = $this->feedback_image($fraction);
@@ -130,6 +130,10 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
             $molecular = (int)$question->balance === qtype_chemanswer_question::MOLECULAR;
             $given = $label = get_string($molecular ? 'molecularformula' : 'empiricalformula', 'qtype_chemanswer');
             $instructions = 'instructionsdata';
+        } else if ($question->is_dissociation()) {
+            [$given] = $question->get_given_and_answer();
+            $label = get_string('ionsof', 'qtype_chemanswer', $question->get_dissociation()->compound);
+            $instructions = 'instructionsdissociation';
         } else if ((int)$question->balance === qtype_chemanswer_question::ELEMENT) {
             $given = $label = get_string('elementlabel', 'qtype_chemanswer');
             $instructions = 'instructionselement';
@@ -146,6 +150,7 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
             $instructions = !$formula ? 'instructionsname' : ($compound->is_ion() ? 'instructionsion'
                 : ($compound->is_hydrate() ? 'instructionshydrate' : 'instructionsformula'));
         }
+        $colon = $question->is_dissociation() ? '' : ':';
         $name = $qa->get_qt_field_name('answer');
         $attr = ['type' => 'text', 'name' => $name, 'id' => $name, 'value' => $response['answer'] ?? '', 'size' => 30,
             'autocomplete' => 'off', 'autocapitalize' => 'off', 'autocorrect' => 'off', 'spellcheck' => 'false',
@@ -155,7 +160,7 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
             $attr['readonly'] = 'readonly';
         }
         $image = '';
-        if ($options->correctness && $question->is_complete_response($response)) {
+        if ($options->correctness && $question->is_gradable_response($response)) {
             $fraction = $question->grade_details($response)['fraction'];
             $attr['class'] .= ' ' . $this->feedback_class($fraction);
             $image = $this->feedback_image($fraction);
@@ -163,7 +168,7 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
         $out = html_writer::tag('div', $question->format_questiontext($qa), ['class' => 'qtext']);
         $out .= html_writer::start_tag('div', ['class' => 'ablock']);
         $out .= html_writer::div(
-            html_writer::tag('strong', $chem($given) . ':', ['class' => 'qtype_chemanswer_given'])
+            html_writer::tag('strong', $chem($given) . $colon, ['class' => 'qtype_chemanswer_given'])
                 . html_writer::empty_tag('input', $attr) . $image,
             'qtype_chemanswer_equation'
         );
@@ -184,7 +189,7 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
         $question = $qa->get_question();
         $response = $qa->get_last_qt_data();
         $out = '';
-        if ($question->showhints && $question->is_complete_response($response)) {
+        if ($question->showhints && $question->is_gradable_response($response)) {
             $lines = $this->hint_lines($question->grade_details($response)['codes']);
             if ($lines) {
                 $items = array_map(fn($l) => html_writer::tag('li', $question->format_text(

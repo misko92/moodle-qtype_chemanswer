@@ -14,7 +14,7 @@ A Moodle question type where students type chemistry, and it is graded as chemis
 - **Products only** questions (predict the products, no balancing) have no reactant boxes. For no-reaction questions the answer is `NR`.
 
 - **Coefficients only** questions show the whole equation with a coefficient box in front of every substance. Blank still counts as 1.
-- **Naming** questions go both ways: *name to formula* shows `barium bromide` and students type `BaBr2`; *formula to name* shows `BaBr2` and students type the name. The answer is right or wrong.
+- **Naming** questions go both ways: *name to formula* shows `barium bromide` and students type `BaBr2`; *formula to name* shows `BaBr2` and students type the name. The answer is right or wrong. The charge of an ion needs a caret: `SO4^2-`.
 
 ## Grading
 
@@ -48,6 +48,8 @@ Naming also works for polyatomic ions (`SO4^2- = sulfate`; the charge may be typ
 **Empirical and molecular formulas** are found from data. Each line has the answer and its numbers: `C2F3Cl3 = 12.82% C, 30.42% F, 56.76% Cl`, or `C4H8O2 = empirical C2H4O, 88 g/mol`. In the question text, use `{percents}`, `{empirical}` and `{molarmass}`. The elements may come in any order. Hints cover rounding a ratio like 1 : 1.5, subscripts that aren't the smallest, giving the empirical formula instead of the molecular one, and a wrong molar mass. The edit form checks that the numbers fit the answer.
 
 **Electron configurations** need only the symbol of the element on each line: `Al`. Students type the full configuration, the noble gas notation, or just the last sublevel. In the question text, use `{element}` and `{symbol}`. It also works the other way: show `{configuration}` and students type the element, as a symbol or as a name in English or Spanish. Spaces, commas and `^` don't matter, and both 4s 3d and 3d 4s are accepted. Hints say, for example, that the electrons don't add up, that 3p holds only 6, or that 4s fills before 3d. Every element follows the filling order; to teach an exception, write it out: `Cr = [Ar] 4s1 3d5`.
+
+**Dissociation equations** show a compound, and students type its ions: `CaCl2 → Ca^2+ + 2 Cl^-`. The ions can be in any order, and each charge is typed after a caret: `Ca^2+` or `Ca^+2` (`Ca²⁺` works too). A charge without a caret is pointed out when the page is saved. The state `(aq)` is optional. The right ions and the right coefficients each earn a share of the mark. Hints cover wrong or missing charges, a subscript that should be a coefficient, and polyatomic ions that were split up. In the question text, use `{compound}`.
 
 ## Requirements
 

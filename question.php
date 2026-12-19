@@ -24,6 +24,7 @@
 
 use qtype_chemanswer\local\composition;
 use qtype_chemanswer\local\configuration;
+use qtype_chemanswer\local\dissociation;
 use qtype_chemanswer\local\grader;
 use qtype_chemanswer\local\namer;
 use qtype_chemanswer\local\parser;
@@ -67,13 +68,16 @@ class qtype_chemanswer_question extends question_graded_automatically {
     /** @var int Value of $balance: the electron configuration is given and its element is typed. */
     const ELEMENT = 10;
 
+    /** @var int Value of $balance: the ions of a dissolving compound are typed. */
+    const DISSOCIATION = 11;
+
     /** @var string The full key, e.g. "H2SO4 + Ca(OH)2 → CaSO4 + 2 H2O" or "Ag + HCl → NR". */
     public $keyequation;
 
     /**
      * @var int 1 = products and coefficients, 0 = products only, 2 = coefficients only,
      * 3 = formula from name, 4 = name from formula, 5 = empirical formula, 6 = molecular formula,
-     * 7 = electron configuration, 8 = noble gas notation, 9 = last sublevel, 10 = element.
+     * 7 = electron configuration, 8 = noble gas notation, 9 = last sublevel, 10 = element, 11 = dissociation.
      */
     public $balance = 1;
 
@@ -247,12 +251,30 @@ class qtype_chemanswer_question extends question_graded_automatically {
     }
 
     /**
-     * Is there just one box, for a formula, a name or an electron configuration?
+     * Are the ions of a dissolving compound typed?
+     *
+     * @return bool
+     */
+    public function is_dissociation(): bool {
+        return (int)$this->balance === self::DISSOCIATION;
+    }
+
+    /**
+     * The compound and the ions of this attempt's version, for dissociation equations.
+     *
+     * @return dissociation
+     */
+    public function get_dissociation(): dissociation {
+        return new dissociation($this->get_version()['equation'], (float)$this->speciesweight, (float)$this->notlowestcredit);
+    }
+
+    /**
+     * Is there just one box, for a formula, a name, ions or an electron configuration?
      *
      * @return bool
      */
     public function is_single_box(): bool {
-        return $this->is_naming() || $this->is_composition() || $this->is_configuration();
+        return $this->is_naming() || $this->is_composition() || $this->is_configuration() || $this->is_dissociation();
     }
 
     /**
@@ -281,6 +303,10 @@ class qtype_chemanswer_question extends question_graded_automatically {
     public function get_given_and_answer(): array {
         if ($this->is_composition()) {
             return ['', $this->get_composition()->formulas[0]];
+        }
+        if ($this->is_dissociation()) {
+            $dissociation = $this->get_dissociation();
+            return [$dissociation->compound . ' →', $dissociation->answer()];
         }
         if ($this->is_configuration()) {
             $configuration = $this->get_configuration();
@@ -347,6 +373,9 @@ class qtype_chemanswer_question extends question_graded_automatically {
             if ($this->is_configuration()) {
                 return $this->get_configuration()->grade($typed);
             }
+            if ($this->is_dissociation()) {
+                return $this->get_dissociation()->grade($typed);
+            }
             $compound = $this->get_compound();
             return (int)$this->balance === self::TYPE_FORMULA ? $compound->grade_formula($typed) : $compound->grade_name($typed);
         }
@@ -386,6 +415,27 @@ class qtype_chemanswer_question extends question_graded_automatically {
 
     #[\Override]
     public function is_complete_response(array $response) {
+        if ($this->is_gradable_response($response) && $this->needs_caret($response)) {
+            return false; // So that the student is told before the end.
+        }
+        return $this->is_gradable_response($response);
+    }
+
+    /**
+     * Was the charge of an ion typed without a caret?
+     *
+     * @param array $response
+     * @return bool
+     */
+    protected function needs_caret(array $response): bool {
+        if (!$this->is_single_box()) {
+            return false;
+        }
+        return in_array('ions_caret', array_column($this->grade_details($response)['codes'], 'code'), true);
+    }
+
+    #[\Override]
+    public function is_gradable_response(array $response) {
         if ($this->is_single_box()) {
             return trim((string)($response['answer'] ?? '')) !== '';
         }
@@ -402,14 +452,12 @@ class qtype_chemanswer_question extends question_graded_automatically {
     }
 
     #[\Override]
-    public function is_gradable_response(array $response) {
-        return $this->is_complete_response($response);
-    }
-
-    #[\Override]
     public function get_validation_error(array $response) {
         if ($this->is_complete_response($response)) {
             return '';
+        }
+        if ($this->is_gradable_response($response) && $this->needs_caret($response)) {
+            return get_string('pleasetypecaret', 'qtype_chemanswer');
         }
         if ($this->is_single_box()) {
             return get_string('pleasetypeanswer', 'qtype_chemanswer');
@@ -478,7 +526,8 @@ class qtype_chemanswer_question extends question_graded_automatically {
     public function equation_text(array $response): string {
         if ($this->is_single_box()) {
             $given = $this->get_given_and_answer()[0];
-            return ($given === '' ? '' : $given . ': ') . trim((string)($response['answer'] ?? ''));
+            $given .= $given === '' ? '' : ($this->is_dissociation() ? ' ' : ': ');
+            return $given . trim((string)($response['answer'] ?? ''));
         }
         $left = [];
         foreach ($this->get_reactants() as $i => $f) {
@@ -498,7 +547,7 @@ class qtype_chemanswer_question extends question_graded_automatically {
 
     #[\Override]
     public function summarise_response(array $response) {
-        if (!$this->is_complete_response($response)) {
+        if (!$this->is_gradable_response($response)) {
             return null;
         }
         return $this->equation_text($response);
@@ -517,7 +566,7 @@ class qtype_chemanswer_question extends question_graded_automatically {
 
     #[\Override]
     public function classify_response(array $response) {
-        if (!$this->is_complete_response($response)) {
+        if (!$this->is_gradable_response($response)) {
             return [$this->id => question_classified_response::no_response()];
         }
         $fraction = $this->grade_details($response)['fraction'];
@@ -530,6 +579,7 @@ class qtype_chemanswer_question extends question_graded_automatically {
      *
      * Naming questions have {name}, {formula} and {note}. Empirical and molecular formula questions have {percents},
      * {empirical}, {molarmass}, {formula} and {note}. Electron configurations have {element}, {symbol}, {configuration} and {note}.
+     * Dissociation equations have {compound}, {ions} and {note}.
      *
      * @param string $text
      * @return string
@@ -546,6 +596,11 @@ class qtype_chemanswer_question extends question_graded_automatically {
                 [s($percents), s($data->empirical), s($data->molarmass), s($data->formulas[0]), $this->get_version()['note']],
                 $text
             );
+        }
+        if ($this->is_dissociation()) {
+            $dissociation = $this->get_dissociation();
+            $values = [s($dissociation->compound), s($dissociation->answer()), $this->get_version()['note']];
+            return str_replace(['{compound}', '{ions}', '{note}'], $values, $text);
         }
         if ($this->is_configuration()) {
             $configuration = $this->get_configuration();

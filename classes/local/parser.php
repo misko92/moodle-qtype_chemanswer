@@ -56,6 +56,17 @@ class parser {
     }
 
     /**
+     * Puts a caret in front of real superscripts, as in SO4²⁻, so that they count as a charge typed after a caret.
+     *
+     * @param string $s
+     * @return string
+     */
+    public static function superscripts(string $s): string {
+        $s = preg_replace('/(?<!\^)[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]+/u', '^$0', $s) ?? '';
+        return strtr($s, array_combine(preg_split('//u', '⁰¹²³⁴⁵⁶⁷⁸⁹', -1, PREG_SPLIT_NO_EMPTY), range(0, 9)));
+    }
+
+    /**
      * Parses one formula, e.g. Ca(OH)2, SO4^2-, CuSO4·5H2O, Mn^2+.
      *
      * @param string $s

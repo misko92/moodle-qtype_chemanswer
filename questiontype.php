@@ -82,7 +82,7 @@ class qtype_chemanswer extends question_type {
             $options->id = $DB->insert_record('qtype_chemanswer_options', $options);
         }
         $options->keyequation = trim($question->keyequation);
-        $options->balance = min(max((int)($question->balance ?? 1), 0), qtype_chemanswer_question::ELEMENT);
+        $options->balance = min(max((int)($question->balance ?? 1), 0), qtype_chemanswer_question::DISSOCIATION);
         $options->speciesweight = $question->speciesweight ?? 0.5;
         $options->notlowestcredit = $question->notlowestcredit ?? 0.5;
         $options->showhints = isset($question->showhints) ? (empty($question->showhints) ? 0 : 1) : 1;

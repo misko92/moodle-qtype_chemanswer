@@ -24,6 +24,7 @@
 
 use qtype_chemanswer\local\composition;
 use qtype_chemanswer\local\configuration;
+use qtype_chemanswer\local\dissociation;
 use qtype_chemanswer\local\grader;
 use qtype_chemanswer\local\namer;
 use qtype_chemanswer\local\parse_exception;
@@ -62,6 +63,7 @@ class qtype_chemanswer_edit_form extends question_edit_form {
             qtype_chemanswer_question::NOBLE_GAS => get_string('noblegas', 'qtype_chemanswer'),
             qtype_chemanswer_question::LAST_SUBLEVEL => get_string('lastsublevel', 'qtype_chemanswer'),
             qtype_chemanswer_question::ELEMENT => get_string('element', 'qtype_chemanswer'),
+            qtype_chemanswer_question::DISSOCIATION => get_string('dissociation', 'qtype_chemanswer'),
         ]);
         $mform->setDefault('balance', $this->get_default_value('balance', 1));
         $mform->addHelpButton('balance', 'balance', 'qtype_chemanswer');
@@ -73,7 +75,7 @@ class qtype_chemanswer_edit_form extends question_edit_form {
         $mform->addElement('select', 'speciesweight', get_string('speciesweight', 'qtype_chemanswer'), $shares);
         $mform->setDefault('speciesweight', $this->get_default_value('speciesweight', '0.5'));
         $mform->addHelpButton('speciesweight', 'speciesweight', 'qtype_chemanswer');
-        $mform->hideIf('speciesweight', 'balance', 'neq', 1);
+        $mform->hideIf('speciesweight', 'balance', 'in', [0, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
 
         $credit = ['0' => '0%'] + $shares + ['1' => '100%'];
         $mform->addElement('select', 'notlowestcredit', get_string('notlowestcredit', 'qtype_chemanswer'), $credit);
@@ -118,7 +120,12 @@ class qtype_chemanswer_edit_form extends question_edit_form {
             $problems = [];
             try {
                 $mode = (int)($data['balance'] ?? 1);
-                if ($mode >= qtype_chemanswer_question::CONFIGURATION) {
+                if ($mode === qtype_chemanswer_question::DISSOCIATION) {
+                    $problems = array_map(
+                        fn($p) => get_string($p['code'], 'qtype_chemanswer'),
+                        (new dissociation($v['equation']))->problems()
+                    );
+                } else if ($mode >= qtype_chemanswer_question::CONFIGURATION) {
                     $problems = array_map(
                         fn($p) => get_string($p['code'], 'qtype_chemanswer'),
                         (new configuration($v['equation'], $mode - qtype_chemanswer_question::CONFIGURATION))->problems()
@@ -146,7 +153,7 @@ class qtype_chemanswer_edit_form extends question_edit_form {
                     }
                 }
             } catch (parse_exception $e) {
-                $problems[] = in_array($e->errorcode, ['pair', 'data', 'configuration'], true)
+                $problems[] = in_array($e->errorcode, ['pair', 'data', 'configuration', 'dissociation'], true)
                     ? get_string('key_' . $e->errorcode, 'qtype_chemanswer')
                     : get_string('key_unreadable', 'qtype_chemanswer', s($e->getMessage()));
             }

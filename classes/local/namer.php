@@ -138,17 +138,22 @@ class namer {
      * @return array see grade_formula()
      */
     protected function grade_ion(string $input): array {
-        $clean = str_replace(['_', ' '], '', parser::tidy($input));
+        $clean = str_replace(['_', ' '], '', parser::tidy(parser::superscripts($input)));
         $wrongcase = false;
         $code = null;
         foreach ($this->formulas as $key) {
             [$base, $charge] = explode('^', $key) + [1 => ''];
             $sign = substr($charge, -1);
             $n = (int)substr($charge, 0, -1) ?: 1;
-            $ways = ["$base^$n$sign", "$base^$sign$n", "$base$sign$n"];
-            array_push($ways, ...($n > 1 ? ["$base$n$sign"] : ["$base^$sign", "$base$sign"]));
+            $ways = ["$base^$n$sign", "$base^$sign$n"];
+            if ($n === 1) {
+                $ways[] = "$base^$sign";
+            }
             if (in_array($clean, $ways, true)) {
                 return ['fraction' => 1.0, 'codes' => [], 'spots' => []];
+            }
+            if (in_array($clean, str_replace('^', '', $ways), true)) {
+                return self::wrong('ions_caret', []);
             }
             $wrongcase = $wrongcase || in_array(strtolower($clean), array_map('strtolower', $ways), true);
             if ($clean === $base) {
