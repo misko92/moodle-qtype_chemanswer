@@ -159,7 +159,8 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
         if ($question->is_net_ionic()) {
             return ['^', '+', '-', '→'];
         }
-        if ($question->is_dissociation()) {
+        // The same buttons for every conjugate, so that they do not tell whether it has a charge.
+        if ($question->is_dissociation() || $question->is_conjugate()) {
             return ['^', '+', '-'];
         }
         if ($question->is_composition()) {
@@ -200,6 +201,10 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
             $molecular = (int)$question->balance === qtype_chemanswer_question::MOLECULAR;
             $given = $label = get_string($molecular ? 'molecularformula' : 'empiricalformula', 'qtype_chemanswer');
             $instructions = 'instructionsdata';
+        } else if ($question->is_conjugate()) {
+            $acid = $question->get_conjugate()->is_acid();
+            $given = $label = get_string($acid ? 'conjugateacid' : 'conjugatebase', 'qtype_chemanswer');
+            $instructions = 'instructionsconjugate';
         } else if ($question->is_net_ionic()) {
             $given = $label = get_string('netionicequation', 'qtype_chemanswer');
             $instructions = 'instructionsnetionic';

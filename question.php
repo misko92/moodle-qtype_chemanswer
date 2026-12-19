@@ -24,6 +24,7 @@
 
 use qtype_chemanswer\local\composition;
 use qtype_chemanswer\local\configuration;
+use qtype_chemanswer\local\conjugate;
 use qtype_chemanswer\local\dissociation;
 use qtype_chemanswer\local\grader;
 use qtype_chemanswer\local\namer;
@@ -75,6 +76,9 @@ class qtype_chemanswer_question extends question_graded_automatically {
     /** @var int Value of $balance: a whole net ionic equation is typed. */
     const NET_IONIC = 12;
 
+    /** @var int Value of $balance: the conjugate acid or base of a substance is typed. */
+    const CONJUGATE = 13;
+
     /** @var string The full key, e.g. "H2SO4 + Ca(OH)2 → CaSO4 + 2 H2O" or "Ag + HCl → NR". */
     public $keyequation;
 
@@ -82,7 +86,7 @@ class qtype_chemanswer_question extends question_graded_automatically {
      * @var int 1 = products and coefficients, 0 = products only, 2 = coefficients only,
      * 3 = formula from name, 4 = name from formula, 5 = empirical formula, 6 = molecular formula,
      * 7 = electron configuration, 8 = noble gas notation, 9 = last sublevel, 10 = element, 11 = dissociation,
-     * 12 = net ionic equation.
+     * 12 = net ionic equation, 13 = conjugate acid or base.
      */
     public $balance = 1;
 
@@ -292,13 +296,31 @@ class qtype_chemanswer_question extends question_graded_automatically {
     }
 
     /**
+     * Is a conjugate acid or base typed?
+     *
+     * @return bool
+     */
+    public function is_conjugate(): bool {
+        return (int)$this->balance === self::CONJUGATE;
+    }
+
+    /**
+     * The pair of this attempt's version, for conjugate acids and bases.
+     *
+     * @return conjugate
+     */
+    public function get_conjugate(): conjugate {
+        return new conjugate($this->get_version()['equation']);
+    }
+
+    /**
      * Is there just one box, for a formula, a name, ions or an electron configuration?
      *
      * @return bool
      */
     public function is_single_box(): bool {
         return $this->is_naming() || $this->is_composition() || $this->is_configuration() || $this->is_dissociation()
-            || $this->is_net_ionic();
+            || $this->is_net_ionic() || $this->is_conjugate();
     }
 
     /**
@@ -327,6 +349,9 @@ class qtype_chemanswer_question extends question_graded_automatically {
     public function get_given_and_answer(): array {
         if ($this->is_composition()) {
             return ['', $this->get_composition()->formulas[0]];
+        }
+        if ($this->is_conjugate()) {
+            return [$this->get_conjugate()->given(), $this->get_conjugate()->answer()];
         }
         if ($this->is_net_ionic()) {
             return ['', $this->get_net_ionic()->answer()];
@@ -402,6 +427,9 @@ class qtype_chemanswer_question extends question_graded_automatically {
             }
             if ($this->is_dissociation()) {
                 return $this->get_dissociation()->grade($typed);
+            }
+            if ($this->is_conjugate()) {
+                return $this->get_conjugate()->grade($typed);
             }
             if ($this->is_net_ionic()) {
                 return $this->get_net_ionic()->grade($typed);
@@ -622,7 +650,7 @@ class qtype_chemanswer_question extends question_graded_automatically {
      * Naming questions have {name}, {formula} and {note}. Empirical and molecular formula questions have {percents},
      * {empirical}, {molarmass}, {formula} and {note}. Electron configurations have {element}, {symbol}, {configuration} and {note}.
      * Dissociation equations have {compound}, {ions} and {note}.
-     * Net ionic equations have {given}, {equation} and {note}.
+     * Net ionic equations have {given}, {equation} and {note}; conjugates have {given}, {conjugate} and {note}.
      *
      * @param string $text
      * @return string
@@ -639,6 +667,11 @@ class qtype_chemanswer_question extends question_graded_automatically {
                 [s($percents), s($data->empirical), s($data->molarmass), s($data->formulas[0]), $this->get_version()['note']],
                 $text
             );
+        }
+        if ($this->is_conjugate()) {
+            $pair = $this->get_conjugate();
+            $values = [s($pair->given()), s($pair->answer()), $this->get_version()['note']];
+            return str_replace(['{given}', '{conjugate}', '{note}'], $values, $text);
         }
         if ($this->is_net_ionic()) {
             $equation = $this->get_net_ionic();

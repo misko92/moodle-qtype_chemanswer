@@ -44,6 +44,7 @@ class qtype_chemanswer_test_helper extends question_test_helper {
         'dissociation' => ['Write the ions of {compound}.', "CaCl2 → Ca^2+ + 2 Cl^- | twice\nNaCl → Na^+ + Cl^-", 11],
         'netionic' => ['Solutions of {given} are mixed.',
             "Ag^+ + Cl^- → AgCl = AgNO3 and NaCl | AgCl is a solid\nH^+ + OH^- → H2O = HCl and NaOH", 12],
+        'conjugate' => ['Write the conjugate base of {given}.', "H2PO4^- → HPO4^2- | one H+ less\nHF → F^-", 13],
         'noreaction' => ['Predict the products. If there is no reaction, type NR.', 'Ag + HCl → NR', 0],
         'versions' => ['Predict the products of {reactants} and balance the equation.',
             "HCl + NaOH → NaCl + H2O | one H+ and one OH-\n# a comment line\nH2SO4 + 2 KOH → K2SO4 + 2 H2O | two H+\n"
@@ -167,6 +168,15 @@ class qtype_chemanswer_test_helper extends question_test_helper {
      */
     public function make_chemanswer_question_netionic() {
         return $this->make('netionic');
+    }
+
+    /**
+     * A conjugate base.
+     *
+     * @return qtype_chemanswer_question
+     */
+    public function make_chemanswer_question_conjugate() {
+        return $this->make('conjugate');
     }
 
     /**

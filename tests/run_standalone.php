@@ -32,12 +32,14 @@ require_once(__DIR__ . '/../classes/local/configuration.php');
 require_once(__DIR__ . '/../classes/local/dissociation.php');
 require_once(__DIR__ . '/../classes/local/ion_reader.php');
 require_once(__DIR__ . '/../classes/local/net_ionic.php');
+require_once(__DIR__ . '/../classes/local/conjugate.php');
 
 use qtype_chemanswer\local\parser;
 use qtype_chemanswer\local\grader;
 use qtype_chemanswer\local\namer;
 use qtype_chemanswer\local\composition;
 use qtype_chemanswer\local\configuration;
+use qtype_chemanswer\local\conjugate;
 use qtype_chemanswer\local\dissociation;
 use qtype_chemanswer\local\net_ionic;
 use qtype_chemanswer\local\parse_exception;
@@ -464,6 +466,30 @@ $check('net ionic: nothing given', $err(fn() => new net_ionic('Ag^+ + Cl^- → A
 $start = microtime(true);
 (new net_ionic($silver))->grade(str_repeat('H2+', 30) . 'H->' . str_repeat('H2+', 20) . 'H');
 $check('net ionic: nonsense is read quickly', microtime(true) - $start < 2, true);
+
+// Conjugate acids and bases: key, typed, wanted codes (none = right).
+$data = [
+    ['H2PO4^- → HPO4^2-', 'HPO4^2-', []], ['H2PO4^- → HPO4^2-', 'HPO4^-2', []], ['H2PO4^- → HPO4^2-', 'HPO₄²⁻', []],
+    ['H2PO4^- → HPO4^2-', ' H PO4 ^ 2- ', []], ['H2PO4^- → HPO4^2-', 'HPO42-', ['ions_caret']],
+    ['H2PO4^- → HPO4^2-', 'H3PO4', ['conjugate_loses']], ['H2PO4^- → HPO4^2-', 'PO4^3-', ['conjugate_one']],
+    ['H2PO4^- → HPO4^2-', 'HPO4^-', ['conjugate_charge']], ['H2PO4^- → HPO4^2-', 'HPO4', ['ions_no_charge']],
+    ['H2PO4^- → HPO4^2-', 'H2PO4^-', ['conjugate_same']], ['H2PO4^- → HPO4^2-', 'H2PO4^2-', ['conjugate_hydrogen']],
+    ['H2PO4^- → HPO4^2-', 'HPO4^2', ['ions_sign']], ['H2PO4^- → HPO4^2-', 'hpo4^2-', ['case_error']],
+    ['H2PO4^- → HPO4^2-', 'HPO3^2-', ['conjugate_other']], ['H2PO4^- → HPO4^2-', 'what', ['conjugate_unreadable']],
+    ['HC2H3O2 → C2H3O2^-', 'CH3COO^-', []], ['HF → F^-', 'F^-', []], ['HF → F^-', 'F-', ['ions_caret']],
+    ['HF → F^-', 'H2F^+', ['conjugate_loses']], ['F^- → HF', 'HF', []], ['F^- → HF', 'HF^-', ['conjugate_charge']],
+    ['H2O → OH^-', 'OH^-', []], ['H2O → OH^-', 'H3O^+', ['conjugate_loses']], ['H2O → H3O^+', 'OH^-', ['conjugate_gains']],
+    ['NH3 → NH4^+', 'NH4^+', []], ['NH3 → NH4^+', 'NH2^-', ['conjugate_gains']], ['OH^- → H2O', 'HOH', []],
+    ['CO3^2- → HCO3^-', 'H2CO3', ['conjugate_one']], ['HF → F^-', 'HF + F^-', ['conjugate_unreadable']],
+];
+foreach ($data as [$line, $typed, $want]) {
+    $r = (new conjugate($line))->grade($typed);
+    $check("conjugate $line: $typed", [$r['fraction'], $codes($r)], [$want ? 0.0 : 1.0, $want]);
+}
+$check('conjugate: acid', (new conjugate('NH3 → NH4^+'))->is_acid(), true);
+$check('conjugate: base', (new conjugate('HF → F^-'))->is_acid(), false);
+$check('conjugate: charge of the key', array_column((new conjugate('HF → F'))->problems(), 'code'), ['key_conjugate_charge']);
+$check('conjugate: two protons in the key', $err(fn() => new conjugate('H2S → S^2-')), 'conjugate');
 
 echo "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

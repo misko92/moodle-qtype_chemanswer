@@ -179,6 +179,16 @@ final class question_test extends \advanced_testcase {
         $this->assertEqualsWithDelta(0.5, $q->grade_response(['answer' => 'Ca^2+ + Cl^-'])[0], 1e-6);
     }
 
+    public function test_conjugate(): void {
+        $q = test_question_maker::make_question('chemanswer', 'conjugate');
+        $this->assertEquals('Write the conjugate base of H2PO4^-.', $q->fill_placeholders($q->questiontext));
+        $this->assertEquals('HPO4^2-: one H+ less', $q->fill_placeholders('{conjugate}: {note}'));
+        $this->assertEquals(['answer' => 'HPO4^2-'], $q->get_correct_response());
+        $this->assertEqualsWithDelta(1.0, $q->grade_response($q->get_correct_response())[0], 1e-6);
+        $this->assertEquals('H2PO4^-: HPO4^2-', $q->get_right_answer_summary());
+        $this->assertFalse($q->is_complete_response(['answer' => 'HPO42-']));
+    }
+
     public function test_net_ionic_equation(): void {
         $q = test_question_maker::make_question('chemanswer', 'netionic');
         $this->assertEquals('Solutions of AgNO3 and NaCl are mixed.', $q->fill_placeholders($q->questiontext));

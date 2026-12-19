@@ -62,6 +62,8 @@ Naming also works for polyatomic ions (`SO4^2- = sulfate`; the charge is typed a
 
 **Net ionic equations** are typed whole: each line has the equation and what is mixed, `Ag^+ + Cl^- → AgCl = silver nitrate and sodium chloride`. In the question text, use `{given}`. Add other accepted equations after ` or `, for example with H3O^+. Hints cover spectator ions that were left in, dissolved compounds that were not split up, weak acids that were, and whether the atoms or the charges don't balance.
 
+**Conjugate acids and bases** have one pair on each line, the given substance first: `H2PO4^- → HPO4^2-` asks for the conjugate base, `NH3 → NH4^+` for the conjugate acid. In the question text, use `{given}`. The answer is right or wrong, and hints cover the wrong direction, two H^+ instead of one, and a wrong charge.
+
 ## Requirements
 
 Moodle 5.2 or 5.3. filter_chemformula is recommended.
