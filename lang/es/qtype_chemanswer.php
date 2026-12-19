@@ -47,6 +47,7 @@ $string['hint_formula_charges'] = 'Los iones son {$a->cation} y {$a->anion}. En 
 $string['hint_formula_coefficient'] = '{$a->input}: escribe solo la fórmula, sin número delante.';
 $string['hint_formula_simplest'] = '{$a->input}: las cargas suman 0, pero estos no son los subíndices más pequeños.';
 $string['hint_formula_wrong'] = '{$a->input} no corresponde al nombre {$a->name}. Revisa cada parte del nombre.';
+$string['hint_formula_wrong_ion'] = '{$a->input}: {$a->ion} no es {$a->name}.';
 $string['hint_invalid'] = '{$a->input} no se pudo leer como fórmula.';
 $string['hint_invalid_brackets'] = '{$a->input}: los paréntesis no coinciden.';
 $string['hint_invalid_case'] = '{$a->input}: revisa las mayúsculas. Cada símbolo de elemento empieza con mayúscula.';

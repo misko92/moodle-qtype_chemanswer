@@ -47,6 +47,7 @@ $string['hint_formula_charges'] = 'The ions are {$a->cation} and {$a->anion}. In
 $string['hint_formula_coefficient'] = '{$a->input}: type only the formula, with no number in front.';
 $string['hint_formula_simplest'] = '{$a->input}: the charges add up to 0, but these are not the smallest subscripts.';
 $string['hint_formula_wrong'] = '{$a->input} does not match the name {$a->name}. Check each part of the name.';
+$string['hint_formula_wrong_ion'] = '{$a->input}: {$a->ion} is not {$a->name}.';
 $string['hint_invalid'] = '{$a->input} could not be read as a formula.';
 $string['hint_invalid_brackets'] = '{$a->input}: the parentheses do not match.';
 $string['hint_invalid_case'] = '{$a->input}: check the capital letters. Each element symbol starts with a capital letter.';

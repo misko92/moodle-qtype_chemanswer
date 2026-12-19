@@ -39,7 +39,15 @@ class namer {
         'sulfate', 'sulfite', 'nitrate', 'nitrite', 'phosphate', 'phosphite', 'carbonate', 'chlorate', 'chlorite', 'perchlorate',
         'hypochlorite', 'bromate', 'bromite', 'iodate', 'iodite', 'periodate', 'chromate', 'dichromate', 'permanganate',
         'hydroxide', 'peroxide', 'cyanide', 'cyanate', 'thiocyanate', 'acetate', 'oxalate', 'borate', 'silicate', 'arsenate',
-        'phthalate', 'selenate', 'selenite'];
+        'phthalate', 'selenate', 'selenite', 'hydrogen', 'dihydrogen', 'bicarbonate', 'bisulfate', 'bisulfite'];
+
+    /** @var array Charges of polyatomic ions that grader::POLYATOMIC does not have. */
+    const MORE_IONS = ['BrO3' => -1, 'BrO2' => -1, 'BrO' => -1, 'IO4' => -1, 'IO3' => -1, 'IO2' => -1, 'IO' => -1, 'HSO3' => -1,
+        'SCN' => -1, 'OCN' => -1, 'CNO' => -1, 'NCO' => -1, 'SiO3' => -2, 'C8H4O4' => -2, 'S2O3' => -2, 'SeO4' => -2, 'HPO3' => -2,
+        'AsO4' => -3, 'BO3' => -3];
+
+    /** @var array Other ways to write the same ion. */
+    const SAME_ION = ['CH3COO' => 'C2H3O2', 'CNO' => 'OCN', 'NCO' => 'OCN'];
 
     /** @var array Other accepted spellings. */
     const SPELLINGS = ['aluminium' => 'aluminum', 'caesium' => 'cesium', 'sulphur' => 'sulfur', 'sulphide' => 'sulfide',
@@ -118,7 +126,12 @@ class namer {
         }
         $right = $this->ions_in($this->formulas[0]);
         $got = $this->ions_in($f['norm']);
-        if ($right && $got && $right['cation'] === $got['cation'] && $right['anion'] === $got['anion']) {
+        $same = fn($ion) => self::SAME_ION[$ion] ?? $ion;
+        if ($right && $got && $right['cation'] === $got['cation'] && $same($right['anion']) !== $same($got['anion'])) {
+            $a = ['input' => $input, 'ion' => $got['anion'], 'name' => explode(' ', $this->names[0], 2)[1] ?? $this->names[0]];
+            return self::wrong('formula_wrong_ion', $a);
+        }
+        if ($right && $got && $right['cation'] === $got['cation']) {
             if ($got['sum'] !== 0) {
                 return self::wrong('formula_charges', [
                     'input' => $input,
@@ -144,7 +157,8 @@ class namer {
         if (in_array($name, $keys, true)) {
             return ['fraction' => 1.0, 'codes' => [], 'spots' => []];
         }
-        $key = $keys[0];
+        usort($keys, fn($x, $y) => levenshtein($name, $x) <=> levenshtein($name, $y));
+        $key = $keys[0]; // The accepted name closest to what was typed.
         $a = ['input' => $input, 'formula' => $this->formulas[0]];
         $flat = strtolower(str_replace([' ', '_'], '', parser::tidy($input)));
         if (in_array($flat, array_map('strtolower', $this->formulas), true)) {
@@ -250,16 +264,17 @@ class namer {
     /**
      * The two ions of a formula for this compound's name.
      *
-     * Peroxide (O2) and mercury(I) (Hg2) are ions of two atoms, where the simple rule would mislead.
+     * Peroxide (O2) is an ion of two atoms. So is mercury(I) (Hg2), where the simple rule would mislead.
      *
      * @param string $formula
      * @return array|null see ions()
      */
     protected function ions_in(string $formula): ?array {
-        if (preg_match('/peroxide|mercury\(I\)/i', $this->names[0])) {
+        if (preg_match('/mercury\(I\)/i', $this->names[0])) {
             return null;
         }
-        return self::ions($formula, self::roman($this->names[0]));
+        $peroxide = stripos($this->names[0], 'peroxide') !== false ? ['O2' => -2] : [];
+        return self::ions($formula, self::roman($this->names[0]), $peroxide);
     }
 
     /**
@@ -267,9 +282,10 @@ class namer {
      *
      * @param string $formula e.g. "Fe2(SO4)3"
      * @param int|null $cationcharge charge of the metal, when the name gives it
+     * @param array $extra more polyatomic ions: formula => charge
      * @return array|null ['cation', 'cationcharge', 'anion', 'anioncharge', 'sum'], or null when it cannot be told
      */
-    public static function ions(string $formula, ?int $cationcharge = null): ?array {
+    public static function ions(string $formula, ?int $cationcharge = null, array $extra = []): ?array {
         if (preg_match('/^\(NH4\)(\d*)(.+)$/', $formula, $m) || preg_match('/^NH4()(.+)$/', $formula, $m)) {
             [$cation, $n, $rest] = ['NH4', (int)($m[1] ?: 1), $m[2]];
         } else if (preg_match('/^([A-Z][a-z]?)(\d*)(.+)$/', $formula, $m)) {
@@ -278,8 +294,9 @@ class namer {
             return null;
         }
         $cationcharge ??= grader::CATIONS[$cation] ?? null;
-        $anions = grader::POLYATOMIC + grader::ANIONS;
-        if (isset(grader::POLYATOMIC[$rest])) {
+        $polyatomic = $extra + self::MORE_IONS + grader::POLYATOMIC;
+        $anions = $polyatomic + grader::ANIONS;
+        if (isset($polyatomic[$rest])) {
             [$anion, $k] = [$rest, 1];
         } else if (preg_match('/^\(([A-Za-z0-9]+)\)(\d*)$/', $rest, $m) || preg_match('/^([A-Z][a-z]?)(\d*)$/', $rest, $m)) {
             [$anion, $k] = [$m[1], (int)($m[2] ?: 1)];
