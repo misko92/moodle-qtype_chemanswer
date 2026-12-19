@@ -23,6 +23,7 @@
  */
 
 use qtype_chemanswer\local\composition;
+use qtype_chemanswer\local\configuration;
 use qtype_chemanswer\local\grader;
 use qtype_chemanswer\local\namer;
 use qtype_chemanswer\local\parser;
@@ -54,12 +55,25 @@ class qtype_chemanswer_question extends question_graded_automatically {
     /** @var int Value of $balance: a molecular formula is found from data. */
     const MOLECULAR = 6;
 
+    /** @var int Value of $balance: the full electron configuration of an element is typed. */
+    const CONFIGURATION = 7;
+
+    /** @var int Value of $balance: the electron configuration of an element is typed with a noble gas. */
+    const NOBLE_GAS = 8;
+
+    /** @var int Value of $balance: the last sublevel of the electron configuration of an element is typed. */
+    const LAST_SUBLEVEL = 9;
+
+    /** @var int Value of $balance: the electron configuration is given and its element is typed. */
+    const ELEMENT = 10;
+
     /** @var string The full key, e.g. "H2SO4 + Ca(OH)2 → CaSO4 + 2 H2O" or "Ag + HCl → NR". */
     public $keyequation;
 
     /**
      * @var int 1 = products and coefficients, 0 = products only, 2 = coefficients only,
-     * 3 = formula from name, 4 = name from formula, 5 = empirical formula, 6 = molecular formula.
+     * 3 = formula from name, 4 = name from formula, 5 = empirical formula, 6 = molecular formula,
+     * 7 = electron configuration, 8 = noble gas notation, 9 = last sublevel, 10 = element.
      */
     public $balance = 1;
 
@@ -215,12 +229,30 @@ class qtype_chemanswer_question extends question_graded_automatically {
     }
 
     /**
-     * Is there just one box, for a formula or a name?
+     * Is this about the electron configuration of an element?
+     *
+     * @return bool
+     */
+    public function is_configuration(): bool {
+        return in_array((int)$this->balance, [self::CONFIGURATION, self::NOBLE_GAS, self::LAST_SUBLEVEL, self::ELEMENT], true);
+    }
+
+    /**
+     * The element of this attempt's version, for electron configurations.
+     *
+     * @return configuration
+     */
+    public function get_configuration(): configuration {
+        return new configuration($this->get_version()['equation'], (int)$this->balance - self::CONFIGURATION);
+    }
+
+    /**
+     * Is there just one box, for a formula, a name or an electron configuration?
      *
      * @return bool
      */
     public function is_single_box(): bool {
-        return $this->is_naming() || $this->is_composition();
+        return $this->is_naming() || $this->is_composition() || $this->is_configuration();
     }
 
     /**
@@ -249,6 +281,11 @@ class qtype_chemanswer_question extends question_graded_automatically {
     public function get_given_and_answer(): array {
         if ($this->is_composition()) {
             return ['', $this->get_composition()->formulas[0]];
+        }
+        if ($this->is_configuration()) {
+            $configuration = $this->get_configuration();
+            $given = (int)$this->balance === self::ELEMENT ? $configuration->text() : $configuration->symbol;
+            return [$given, $configuration->answer()];
         }
         $compound = $this->get_compound();
         $pair = [$compound->names[0], $compound->formulas[0]];
@@ -306,6 +343,9 @@ class qtype_chemanswer_question extends question_graded_automatically {
             $typed = (string)($response['answer'] ?? '');
             if ($this->is_composition()) {
                 return $this->get_composition()->grade($typed);
+            }
+            if ($this->is_configuration()) {
+                return $this->get_configuration()->grade($typed);
             }
             $compound = $this->get_compound();
             return (int)$this->balance === self::TYPE_FORMULA ? $compound->grade_formula($typed) : $compound->grade_name($typed);
@@ -489,7 +529,7 @@ class qtype_chemanswer_question extends question_graded_automatically {
      * Fills in {reactants}, {products}, {equation} and {note} for this attempt's version.
      *
      * Naming questions have {name}, {formula} and {note}. Empirical and molecular formula questions have {percents},
-     * {empirical}, {molarmass}, {formula} and {note}.
+     * {empirical}, {molarmass}, {formula} and {note}. Electron configurations have {element}, {symbol}, {configuration} and {note}.
      *
      * @param string $text
      * @return string
@@ -504,6 +544,15 @@ class qtype_chemanswer_question extends question_graded_automatically {
             return str_replace(
                 ['{percents}', '{empirical}', '{molarmass}', '{formula}', '{note}'],
                 [s($percents), s($data->empirical), s($data->molarmass), s($data->formulas[0]), $this->get_version()['note']],
+                $text
+            );
+        }
+        if ($this->is_configuration()) {
+            $configuration = $this->get_configuration();
+            return str_replace(
+                ['{element}', '{symbol}', '{configuration}', '{note}'],
+                [s($configuration->name(current_language())), s($configuration->symbol),
+                    preg_replace('/([spdf])(\d+)/', '$1^$2', s($configuration->text())), $this->get_version()['note']],
                 $text
             );
         }

@@ -40,6 +40,7 @@ class qtype_chemanswer_test_helper extends question_test_helper {
         'toname' => ['Write the name.', 'FeCl3 = iron(III) chloride', 4],
         'molecular' => ['The empirical formula is {empirical} and the molar mass is {molarmass} g/mol.',
             "C4H8O2 = empirical C2H4O, 88 g/mol | times 2\nC2H4Cl2 = 24.27% C, 4.07% H, 71.65% Cl, 98.96 g/mol", 6],
+        'configuration' => ['Write the configuration of {element} ({symbol}).', "Al | 13 electrons\nZn", 7],
         'noreaction' => ['Predict the products. If there is no reaction, type NR.', 'Ag + HCl → NR', 0],
         'versions' => ['Predict the products of {reactants} and balance the equation.',
             "HCl + NaOH → NaCl + H2O | one H+ and one OH-\n# a comment line\nH2SO4 + 2 KOH → K2SO4 + 2 H2O | two H+\n"
@@ -136,6 +137,15 @@ class qtype_chemanswer_test_helper extends question_test_helper {
      */
     public function make_chemanswer_question_molecular() {
         return $this->make('molecular');
+    }
+
+    /**
+     * An electron configuration.
+     *
+     * @return qtype_chemanswer_question
+     */
+    public function make_chemanswer_question_configuration() {
+        return $this->make('configuration');
     }
 
     /**
@@ -242,5 +252,14 @@ class qtype_chemanswer_test_helper extends question_test_helper {
      */
     public function get_chemanswer_question_form_data_molecular() {
         return $this->form('molecular');
+    }
+
+    /**
+     * Form data: an electron configuration.
+     *
+     * @return stdClass
+     */
+    public function get_chemanswer_question_form_data_configuration() {
+        return $this->form('configuration');
     }
 }

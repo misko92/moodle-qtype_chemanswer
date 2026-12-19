@@ -28,11 +28,13 @@ require_once(__DIR__ . '/../classes/local/parser.php');
 require_once(__DIR__ . '/../classes/local/grader.php');
 require_once(__DIR__ . '/../classes/local/namer.php');
 require_once(__DIR__ . '/../classes/local/composition.php');
+require_once(__DIR__ . '/../classes/local/configuration.php');
 
 use qtype_chemanswer\local\parser;
 use qtype_chemanswer\local\grader;
 use qtype_chemanswer\local\namer;
 use qtype_chemanswer\local\composition;
+use qtype_chemanswer\local\configuration;
 use qtype_chemanswer\local\parse_exception;
 
 $pass = 0;
@@ -294,6 +296,56 @@ $check('data: wrong empirical formula', $problems('C4H8O2 = empirical CH2O, 88 g
 $check('data: not smallest', $problems('C2H2 = 92.3% C, 7.7% H', false), ['key_data_not_smallest']);
 $check('data: no molar mass', $err(fn() => new composition('C2H2 = empirical CH', true)), 'data');
 $check('data: not readable', $err(fn() => new composition('CH4 = methane', false)), 'data');
+
+// Electron configurations: line, what is typed (0 = full, 1 = noble gas, 2 = last sublevel), typed, wanted codes (none = right).
+$data = [
+    ['Al', 0, '1s2 2s2 2p6 3s2 3p1', []], ['Al', 0, '1s22s22p63s23p1', []], ['Al', 0, '1S^2, 2s^2,2p^6  3s^2 3p^1', []],
+    ['Al', 0, '1s² 2s² 2p⁶ 3s² 3p¹', []], ['Al', 0, '1s2 2s2 2p6 3s2 3p2', ['config_total']],
+    ['Al', 0, '1s2 2s2 2p6 3s3', ['config_too_many']], ['Al', 0, '1s2 2s2 2p6 3s1 3p2', ['config_fills_first']],
+    ['Al', 0, '1s2 2s2 3s2 2p6 3p1', ['config_order']], ['Al', 0, '[Ne] 3s2 3p1', ['config_not_full']],
+    ['Al', 0, '1s2 2s2 2p6 3s2 3p', ['config_no_number']], ['Al', 0, '1s2 2s2 2p6 2d3', ['config_no_sublevel']],
+    ['Al', 0, 'aluminum', ['config_unreadable']], ['Al', 0, '13', ['config_unreadable']],
+    ['Al', 0, '1s2 2s2 2p6 2p1 3s2', ['config_twice']], ['H', 0, '1s1', []], ['He', 1, '1s2', []],
+    ['As', 0, '1s22s22p63s23p64s23d104p3', []], ['As', 0, '1s2 2s2 2p6 3s2 3p6 3d10 4s2 4p3', []],
+    ['As', 0, '1s2 2s2 2p6 3s2 3p6 4s2 4p3 3d10', ['config_order']], ['Zr', 0, '1s2 2s2 2p6 3s2 3p6 3d10 4s2 4p6 5s2 4d2', []],
+    ['Zr', 0, '1s2 2s2 2p6 3s2 3p6 3d10 4s2 4p6 4d2 5s2', []], ['Zn', 1, '[Ar] 4s2 3d10', []], ['Zn', 1, '[ar]3d104s2', []],
+    ['Zn', 1, '(Ar) 4s2 3d10', ['config_brackets']], ['Zn', 1, 'Ar 4s2 3d10', ['config_brackets']],
+    ['Zn', 1, '[Kr] 4s2 3d10', ['config_wrong_noble_gas']], ['Zn', 1, '[Ne] 3s2 3p6 4s2 3d10', ['config_wrong_noble_gas']],
+    ['Zn', 1, '1s2 2s2 2p6 3s2 3p6 4s2 3d10', ['config_no_noble_gas']], ['Zn', 1, '[Ar] 3p6 4s2 3d10', ['config_inside_noble_gas']],
+    ['Zn', 1, '[Ar] 4s2 3d9', ['config_total_noble_gas']], ['Ca', 1, '[Ar] 3d2', ['config_fills_first']],
+    ['Ar', 1, '[Ar]', ['config_wrong_noble_gas']], ['Ar', 1, '[Ne] 3s2 3p6', []], ['Cr', 1, '[Ar] 4s2 3d4', []],
+    ['Cr = [Ar] 4s1 3d5', 1, '[Ar] 3d5 4s1', []], ['Cr = [Ar] 4s1 3d5', 1, '[Ar] 4s2 3d4', ['config_wrong']],
+    ['Cr = [Ar] 4s1 3d5 or [Ar] 4s2 3d4', 0, '1s2 2s2 2p6 3s2 3p6 4s2 3d4', []],
+    ['Ge', 2, '4p2', []], ['Ge', 2, '4p^2', []], ['Ge', 2, '4p4', ['config_last_count']], ['Ge', 2, '3p2', ['config_last_level_p']],
+    ['Fe', 2, '3d6', []], ['Fe', 2, '4d6', ['config_last_level_d']], ['Fe', 2, '4s2', ['config_last_block']],
+    ['Al', 3, 'Al', []], ['Al', 3, 'aluminum', []], ['Al', 3, 'Aluminio', []], ['Al', 3, 'aluminium', []],
+    ['N', 3, 'nitrogeno', []], ['N', 3, 'Nitrógeno', []], ['Al', 3, 'Na', ['config_other_element']],
+    ['Al', 3, '13', ['config_number_only']], ['Al', 3, 'alumnum', ['config_spelling']], ['Al', 3, 'xyz', ['config_not_element']],
+    ['Fe', 2, '4s2 3d6', ['config_only_last']], ['Fe', 2, '[Ar] 3d6', ['config_only_last']],
+];
+foreach ($data as [$line, $form, $typed, $want]) {
+    $r = (new configuration($line, $form))->grade($typed);
+    $check("$line, $form: $typed", [$r['fraction'], $codes($r)], [$want ? 0.0 : 1.0, $want]);
+}
+$config = fn($line, $form) => (new configuration($line, $form))->answer();
+$got = [$config('Rb', 0), $config('Rb', 1), $config('Rb', 2), $config('U', 1), $config('Cr = [Ar] 4s1 3d5', 1)];
+$check('configuration: answers', $got, [
+    '1s2 2s2 2p6 3s2 3p6 4s2 3d10 4p6 5s1', '[Kr] 5s1', '5s1', '[Rn] 7s2 5f4', '[Ar] 4s1 3d5']);
+$wrong = [];
+foreach (array_keys(configuration::ELEMENTS) as $z => $symbol) {
+    foreach ([0, 1, 2, 3] as $form) {
+        $c = new configuration($symbol, $form);
+        if ($c->electrons() !== $z + 1 || $c->problems() || $c->grade(str_replace(' ', '', $c->answer()))['fraction'] !== 1.0) {
+            $wrong[] = "$symbol $form";
+        }
+    }
+}
+$check('configuration: every element accepts its own answer', $wrong, []);
+$c = new configuration('P', 0);
+$check('configuration: names', [$c->name(), $c->name('es_mx')], ['phosphorus', 'fósforo']);
+$c = new configuration('Cr = [Ar] 4s1 3d4', 1);
+$check('configuration: wrong key', $c->problems(), [['code' => 'key_configuration_electrons']]);
+$check('configuration: not an element', $err(fn() => new configuration('Xx', 0)), 'configuration');
 
 echo "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

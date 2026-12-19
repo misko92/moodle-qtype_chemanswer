@@ -130,6 +130,14 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
             $molecular = (int)$question->balance === qtype_chemanswer_question::MOLECULAR;
             $given = $label = get_string($molecular ? 'molecularformula' : 'empiricalformula', 'qtype_chemanswer');
             $instructions = 'instructionsdata';
+        } else if ((int)$question->balance === qtype_chemanswer_question::ELEMENT) {
+            $given = $label = get_string('elementlabel', 'qtype_chemanswer');
+            $instructions = 'instructionselement';
+        } else if ($question->is_configuration()) {
+            [$given] = $question->get_given_and_answer();
+            $label = get_string('configurationfor', 'qtype_chemanswer', $given);
+            $instructions = (int)$question->balance === qtype_chemanswer_question::NOBLE_GAS
+                ? 'instructionsnoblegas' : 'instructionsconfiguration';
         } else {
             $formula = (int)$question->balance === qtype_chemanswer_question::TYPE_FORMULA;
             [$given] = $question->get_given_and_answer();
@@ -236,6 +244,9 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
         $question = $qa->get_question();
         if ($question->is_single_box()) {
             $answer = $question->get_given_and_answer()[1];
+            if ($question->is_configuration()) {
+                $answer = preg_replace('/([spdf])(\d+)/', '$1^$2', $answer);
+            }
             return get_string('correctansweris', 'qtype_chemanswer', format_text(s($answer), FORMAT_HTML, ['para' => false]));
         }
         $text = $question->format_text(

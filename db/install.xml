@@ -9,7 +9,7 @@
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="questionid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Foreign key references question.id."/>
         <FIELD NAME="keyequation" TYPE="text" NOTNULL="true" SEQUENCE="false" COMMENT="The full balanced key, e.g. H2SO4 + Ca(OH)2 -&gt; CaSO4 + 2 H2O, or Ag + HCl -&gt; NR. The reactants shown to students come from its left side."/>
-        <FIELD NAME="balance" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="1 = products and coefficients, 0 = products only, 2 = coefficients only, 3 = formula from name, 4 = name from formula, 5 = empirical formula, 6 = molecular formula."/>
+        <FIELD NAME="balance" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="1 = products and coefficients, 0 = products only, 2 = coefficients only, 3 = formula from name, 4 = name from formula, 5 = empirical formula, 6 = molecular formula, 7 = electron configuration, 8 = noble gas notation, 9 = last sublevel, 10 = element."/>
         <FIELD NAME="speciesweight" TYPE="number" LENGTH="12" NOTNULL="true" DEFAULT="0.5" SEQUENCE="false" DECIMALS="7" COMMENT="Share of the mark for the right products."/>
         <FIELD NAME="notlowestcredit" TYPE="number" LENGTH="12" NOTNULL="true" DEFAULT="0.5" SEQUENCE="false" DECIMALS="7" COMMENT="Share of the coefficient mark for a balanced equation not in lowest terms."/>
         <FIELD NAME="showhints" TYPE="int" LENGTH="2" NOTNULL="true" DEFAULT="1" SEQUENCE="false" COMMENT="1 = show the specific writing hints after an attempt."/>

@@ -142,6 +142,27 @@ final class question_test extends \advanced_testcase {
         $this->assertEquals(['answer' => 'C2H4Cl2'], $q->get_correct_response());
     }
 
+    public function test_electron_configuration(): void {
+        $q = test_question_maker::make_question('chemanswer', 'configuration');
+        $this->assertEquals('Write the configuration of aluminum (Al).', $q->fill_placeholders($q->questiontext));
+        $this->assertEquals('1s^2 2s^2 2p^6 3s^2 3p^1: 13 electrons', $q->fill_placeholders('{configuration}: {note}'));
+        $this->assertEquals(['answer'], array_keys($q->get_expected_data()));
+        $this->assertEquals(['answer' => '1s2 2s2 2p6 3s2 3p1'], $q->get_correct_response());
+        $this->assertEquals('Al: 1s2 2s2 2p6 3s2 3p1', $q->get_right_answer_summary());
+        $this->assertEqualsWithDelta(1.0, $q->grade_response(['answer' => '1s22s22p63s23p1'])[0], 1e-6);
+        $this->assertEquals('config_total', $q->grade_details(['answer' => '1s2 2s2 2p6 3s2'])['codes'][0]['code']);
+        $q->balance = \qtype_chemanswer_question::NOBLE_GAS;
+        $q->start_attempt(new \question_attempt_step(), 2);
+        $this->assertEquals(['answer' => '[Ar] 4s2 3d10'], $q->get_correct_response());
+        $this->assertEqualsWithDelta(1.0, $q->grade_response(['answer' => '[Ar] 3d10 4s2'])[0], 1e-6);
+        $q->balance = \qtype_chemanswer_question::LAST_SUBLEVEL;
+        $this->assertEquals(['answer' => '3d10'], $q->get_correct_response());
+        $q->balance = \qtype_chemanswer_question::ELEMENT;
+        $this->assertEquals(['answer' => 'Zn'], $q->get_correct_response());
+        $this->assertEquals('1s2 2s2 2p6 3s2 3p6 4s2 3d10: Zn', $q->get_right_answer_summary());
+        $this->assertEqualsWithDelta(1.0, $q->grade_response(['answer' => 'zinc'])[0], 1e-6);
+    }
+
     public function test_no_reaction(): void {
         $q = test_question_maker::make_question('chemanswer', 'noreaction');
         $this->assertEqualsWithDelta(1.0, $q->grade_response(['products' => 'nr'])[0], 1e-6);

@@ -47,6 +47,8 @@ Naming also works for polyatomic ions (`SO4^2- = sulfate`; the charge may be typ
 
 **Empirical and molecular formulas** are found from data. Each line has the answer and its numbers: `C2F3Cl3 = 12.82% C, 30.42% F, 56.76% Cl`, or `C4H8O2 = empirical C2H4O, 88 g/mol`. In the question text, use `{percents}`, `{empirical}` and `{molarmass}`. The elements may come in any order. Hints cover rounding a ratio like 1 : 1.5, subscripts that aren't the smallest, giving the empirical formula instead of the molecular one, and a wrong molar mass. The edit form checks that the numbers fit the answer.
 
+**Electron configurations** need only the symbol of the element on each line: `Al`. Students type the full configuration, the noble gas notation, or just the last sublevel. In the question text, use `{element}` and `{symbol}`. It also works the other way: show `{configuration}` and students type the element, as a symbol or as a name in English or Spanish. Spaces, commas and `^` don't matter, and both 4s 3d and 3d 4s are accepted. Hints say, for example, that the electrons don't add up, that 3p holds only 6, or that 4s fills before 3d. Every element follows the filling order; to teach an exception, write it out: `Cr = [Ar] 4s1 3d5`.
+
 ## Requirements
 
 Moodle 5.2 or 5.3. filter_chemformula is recommended.
