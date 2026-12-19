@@ -14,6 +14,7 @@ A Moodle question type where students type chemistry, and it is graded as chemis
 - **Products only** questions (predict the products, no balancing) have no reactant boxes. For no-reaction questions the answer is `NR`.
 
 - **Coefficients only** questions show the whole equation with a coefficient box in front of every substance. Blank still counts as 1.
+- **Naming** questions go both ways: *name to formula* shows `barium bromide` and students type `BaBr2`; *formula to name* shows `BaBr2` and students type the name. The answer is right or wrong.
 
 ## Grading
 
@@ -31,6 +32,7 @@ A Moodle question type where students type chemistry, and it is graded as chemis
   - ionic formulas whose charges don't add to zero;
   - a product typed twice, a missing product or an extra product.
 - **Coefficients only:** full marks for the balanced equation in lowest terms, part of the mark (50% by default) when it is balanced but not in lowest terms, otherwise 0. The edit form refuses equations whose coefficients are all 1, because leaving every box blank would already be right.
+- **Naming:** hints say what is wrong: charges that don't add to zero, subscripts that aren't the smallest, capital letters, missing parentheses; a missing, wrong or unneeded Roman numeral, `bromine` instead of `bromide`, prefixes in ionic names, or a spelling slip. Names are in English; capital letters and extra spaces are ignored.
 - P and S are ordinary single-atom elements. Only H, N, O, F, Cl, Br and I are treated as diatomic.
 
 ## The key
@@ -38,6 +40,8 @@ A Moodle question type where students type chemistry, and it is graded as chemis
 One field holds the whole balanced equation, for example `H2SO4 + Ca(OH)2 -> CaSO4 + 2 H2O`. For no reaction, use `Ag + HCl -> NR`. The reactants students see come from its left side. The edit form refuses a key that isn't balanced, isn't in lowest terms, or has a substance in it twice.
 
 If two answers are right (Fe can form Fe^2+ or Fe^3+), join the equations with `or`: `Fe + CuCl2 -> FeCl2 + Cu or 2 Fe + 3 CuCl2 -> 2 FeCl3 + 3 Cu`. Either one gets full marks, and the first is shown as the right answer.
+
+Naming questions use pairs: `BaBr2 = barium bromide`. The same lines work in both directions, so one list makes two questions. Other accepted formulas or names are joined with `or`: `HC2H3O2 or CH3COOH = acetic acid`. In the question text and general feedback, use `{name}`, `{formula}` and `{note}`.
 
 ## Requirements
 

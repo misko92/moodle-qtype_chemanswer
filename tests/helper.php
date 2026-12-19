@@ -36,6 +36,8 @@ class qtype_chemanswer_test_helper extends question_test_helper {
         'singlereplacement' => ['Predict the products. You do not have to balance the equation.',
             'Zn + CuSO4 → ZnSO4 + Cu', 0],
         'coefficients' => ['Balance the equation.', "2 C2H6 + 7 O2 → 4 CO2 + 6 H2O\nN2 + 3 H2 → 2 NH3", 2],
+        'toformula' => ['Write the formula.', "BaBr2 = barium bromide | Ba^2+ and Br^-\nFeCl3 = iron(III) chloride", 3],
+        'toname' => ['Write the name.', 'FeCl3 = iron(III) chloride', 4],
         'noreaction' => ['Predict the products. If there is no reaction, type NR.', 'Ag + HCl → NR', 0],
         'versions' => ['Predict the products of {reactants} and balance the equation.',
             "HCl + NaOH → NaCl + H2O | one H+ and one OH-\n# a comment line\nH2SO4 + 2 KOH → K2SO4 + 2 H2O | two H+\n"
@@ -105,6 +107,24 @@ class qtype_chemanswer_test_helper extends question_test_helper {
      */
     public function make_chemanswer_question_coefficients() {
         return $this->make('coefficients');
+    }
+
+    /**
+     * A question where the formula is typed for a name.
+     *
+     * @return qtype_chemanswer_question
+     */
+    public function make_chemanswer_question_toformula() {
+        return $this->make('toformula');
+    }
+
+    /**
+     * A question where the name is typed for a formula.
+     *
+     * @return qtype_chemanswer_question
+     */
+    public function make_chemanswer_question_toname() {
+        return $this->make('toname');
     }
 
     /**
@@ -184,5 +204,23 @@ class qtype_chemanswer_test_helper extends question_test_helper {
      */
     public function get_chemanswer_question_form_data_coefficients() {
         return $this->form('coefficients');
+    }
+
+    /**
+     * Form data: a question where the formula is typed for a name.
+     *
+     * @return stdClass
+     */
+    public function get_chemanswer_question_form_data_toformula() {
+        return $this->form('toformula');
+    }
+
+    /**
+     * Form data: a question where the name is typed for a formula.
+     *
+     * @return stdClass
+     */
+    public function get_chemanswer_question_form_data_toname() {
+        return $this->form('toname');
     }
 }

@@ -105,6 +105,26 @@ final class question_test extends \advanced_testcase {
         $this->assertEquals('N2 + 3 H2 → 2 NH3', $q->get_right_answer_summary());
     }
 
+    public function test_naming_both_ways(): void {
+        $q = test_question_maker::make_question('chemanswer', 'toformula');
+        $q->generalfeedback = '{name} is {formula} {note}';
+        $this->assertEquals(['answer'], array_keys($q->get_expected_data()));
+        $this->assertEquals(['answer' => 'BaBr2'], $q->get_correct_response());
+        $this->assertEquals('barium bromide: BaBr2', $q->get_right_answer_summary());
+        $this->assertEqualsWithDelta(1.0, $q->grade_response(['answer' => 'BaBr2'])[0], 1e-6);
+        $this->assertEquals('formula_charges', $q->grade_details(['answer' => 'BaBr'])['codes'][0]['code']);
+        $this->assertFalse($q->is_complete_response(['answer' => ' ']));
+        $this->assertNotEmpty($q->get_validation_error([]));
+        $q->start_attempt(new \question_attempt_step(), 2);
+        $this->assertEquals(['answer' => 'FeCl3'], $q->get_correct_response());
+
+        $q = test_question_maker::make_question('chemanswer', 'toname');
+        $this->assertEquals(['answer' => 'iron(III) chloride'], $q->get_correct_response());
+        $this->assertEquals('FeCl3: iron(III) chloride', $q->get_right_answer_summary());
+        $this->assertEqualsWithDelta(1.0, $q->grade_response(['answer' => 'Iron (III) chloride'])[0], 1e-6);
+        $this->assertEquals('name_needs_roman', $q->grade_details(['answer' => 'iron chloride'])['codes'][0]['code']);
+    }
+
     public function test_no_reaction(): void {
         $q = test_question_maker::make_question('chemanswer', 'noreaction');
         $this->assertEqualsWithDelta(1.0, $q->grade_response(['products' => 'nr'])[0], 1e-6);

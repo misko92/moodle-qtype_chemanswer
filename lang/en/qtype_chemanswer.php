@@ -25,8 +25,8 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$string['balance'] = 'Coefficients';
-$string['balance_help'] = 'Balance the equation: students type a coefficient for each reactant and the coefficients in the product box, and the coefficients are graded. Products only: no reactant boxes, and only the products are graded (for "predict the products" questions). Coefficients only: the whole equation is shown, and students type a coefficient in front of every substance.';
+$string['balance'] = 'What students type';
+$string['balance_help'] = 'Balance the equation: students type a coefficient for each reactant and the coefficients in the product box, and the coefficients are graded. Products only: no reactant boxes, and only the products are graded (for "predict the products" questions). Coefficients only: the whole equation is shown, and students type a coefficient in front of every substance. Name to formula and formula to name: naming questions. Both use the same key lines, for example "BaBr2 = barium bromide".';
 $string['balanceno'] = 'Products only (no balancing)';
 $string['balanceonly'] = 'Coefficients only (the products are shown)';
 $string['balanceyes'] = 'Balance the equation';
@@ -35,6 +35,7 @@ $string['coefficientfor'] = 'Coefficient for {$a}';
 $string['correctanswer'] = 'Correct';
 $string['correctansweris'] = 'The correct answer is: {$a}';
 $string['countleftright'] = '{$a->element}: {$a->left} on the left, {$a->right} on the right';
+$string['formulafor'] = 'Formula for {$a}';
 $string['hint_blank'] = 'Type the products.';
 $string['hint_case_error'] = '{$a->input}: check the capital letters. Each element symbol starts with a capital letter (Co is cobalt, CO is carbon monoxide).';
 $string['hint_charge_not_neutral'] = '{$a->input}: the charges of the ions do not add up to zero. Check the subscripts.';
@@ -42,6 +43,10 @@ $string['hint_coefficient_missing'] = 'Type a coefficient for every substance, i
 $string['hint_diatomic_hint'] = '{$a->input}: this element is diatomic. Write it as {$a->expected}.';
 $string['hint_duplicate'] = '{$a->input} is typed more than once.';
 $string['hint_extra_species'] = 'There are more products than there should be.';
+$string['hint_formula_charges'] = 'The ions are {$a->cation} and {$a->anion}. In {$a->input} their charges add up to {$a->sum}, but they must add up to 0.';
+$string['hint_formula_coefficient'] = '{$a->input}: type only the formula, with no number in front.';
+$string['hint_formula_simplest'] = '{$a->input}: the charges add up to 0, but these are not the smallest subscripts.';
+$string['hint_formula_wrong'] = '{$a->input} does not match the name {$a->name}. Check each part of the name.';
 $string['hint_invalid'] = '{$a->input} could not be read as a formula.';
 $string['hint_invalid_brackets'] = '{$a->input}: the parentheses do not match.';
 $string['hint_invalid_case'] = '{$a->input}: check the capital letters. Each element symbol starts with a capital letter.';
@@ -52,6 +57,19 @@ $string['hint_invalid_empty'] = 'There is an empty product between two + signs.'
 $string['hint_invalid_syntax'] = '{$a->input} could not be read as a formula.';
 $string['hint_missing_parentheses'] = '{$a->input}: a polyatomic ion with a subscript needs parentheses.';
 $string['hint_missing_species'] = 'At least one product is missing or wrong.';
+$string['hint_name_first_word'] = 'Check the first part of the name: "{$a->input}" is not right.';
+$string['hint_name_ide'] = '{$a->input} is the name of the element. As a negative ion, its ending changes to -ide.';
+$string['hint_name_is_formula'] = 'That is the formula. Type its name in words.';
+$string['hint_name_last_word'] = 'Check the second part of the name: "{$a->input}" is not right.';
+$string['hint_name_needs_roman'] = 'The metal {$a->metal} can have more than one charge, so its name needs a Roman numeral.';
+$string['hint_name_no_prefix'] = '{$a->input}: prefixes like di- and tri- are only for compounds of two nonmetals.';
+$string['hint_name_no_roman'] = 'The metal {$a->metal} has only one charge in compounds, so it gets no Roman numeral.';
+$string['hint_name_prefix'] = '{$a->input}: check the prefix. It tells how many atoms of that element there are.';
+$string['hint_name_roman_brackets'] = 'Put the Roman numeral in parentheses right after the metal, with no space before it, like iron(III).';
+$string['hint_name_space'] = 'Write a space between the two parts of the name.';
+$string['hint_name_spelling'] = 'Check the spelling of "{$a->input}".';
+$string['hint_name_wrong'] = '"{$a->input}" does not name {$a->formula}.';
+$string['hint_name_wrong_roman'] = 'Check the Roman numeral. It is the charge of the metal ion, so work it out from the charge of the negative ion.';
 $string['hint_not_balanced'] = 'The equation is not balanced ({$a->counts}).';
 $string['hint_not_lowest_terms'] = 'The equation is balanced, but the coefficients can all be divided by {$a->factor}. Use the lowest whole numbers.';
 $string['hint_not_nr'] = 'This reaction does happen. Type its products.';
@@ -60,23 +78,29 @@ $string['hint_written_differently'] = '{$a->input} has the right atoms, but the 
 $string['hint_wrong_species'] = '{$a->input} is not one of the products.';
 $string['instructionsbalance'] = 'Type a coefficient in each box (leave it blank for 1), then type all the products with their coefficients, separated by + signs, in any order.';
 $string['instructionscoefficients'] = 'Type a coefficient in each box (leave it blank for 1).';
+$string['instructionsformula'] = 'Type the formula without subscripts, for example Al2(SO4)3. Capital letters matter.';
+$string['instructionsname'] = 'Type the whole name. Capital letters do not matter.';
 $string['instructionsproducts'] = 'Type all the products separated by + signs, in any order. If there is no reaction, type NR.';
 $string['key_all_ones'] = 'Every coefficient is 1, so leaving all the boxes blank would already be right. Leave this equation out of a coefficients-only question.';
 $string['key_coefficients_one'] = 'A coefficients-only question needs a real reaction with one answer (no NR and no "or").';
 $string['key_duplicate'] = 'The same substance appears more than once.';
+$string['key_formula_charges'] = 'The charges of the ions do not add up to zero.';
 $string['key_line'] = 'Line {$a->line} ({$a->equation}): {$a->problems}';
 $string['key_not_balanced'] = 'The key is not balanced.';
 $string['key_not_lowest'] = 'The key is not in lowest whole-number coefficients.';
 $string['key_other_reactants'] = 'The other accepted equation has different reactants.';
+$string['key_pair'] = 'A naming question needs lines like "BaBr2 = barium bromide".';
 $string['key_repeated'] = 'Same as line {$a}.';
 $string['key_unreadable'] = 'The key could not be read: {$a}';
-$string['keyequation'] = 'Answers (one equation per line)';
+$string['keyequation'] = 'Answers (one per line)';
 $string['keyequation_help'] = 'One balanced equation per line, for example "H2SO4 + Ca(OH)2 -> CaSO4 + 2 H2O". Each student gets one line at random, like the random versions of a Formulas question. For no reaction, type the reactants, an arrow and NR, for example "Ag + HCl -> NR". Type chemistry as plain text (H2O, SO4^2-). If two answers are right, join both equations with "or", for example "Fe + CuCl2 -> FeCl2 + Cu or 2 Fe + 3 CuCl2 -> 2 FeCl3 + 3 Cu". The first one is shown as the right answer.
 
 Optional: add " | " and a note after the equation; {note} in the question text or general feedback shows it. You can also use {reactants}, {products} and {equation}, which show the chosen version. Lines starting with # are ignored.';
 $string['keyheader'] = 'Answer';
+$string['namefor'] = 'Name of {$a}';
 $string['notlowestcredit'] = 'Credit when balanced but not in lowest terms';
 $string['notlowestcredit_help'] = 'Share of the coefficient mark for a correctly balanced equation whose coefficients could all be divided by the same number.';
+$string['pleasetypeanswer'] = 'Please type an answer.';
 $string['pleasetypecoefficients'] = 'Please type at least one coefficient.';
 $string['pleasetypeproducts'] = 'Please type the products.';
 $string['pluginname'] = 'Chemistry answer';
@@ -91,4 +115,6 @@ $string['showhints'] = 'Show writing hints';
 $string['showhints_help'] = 'After an attempt, show specific hints such as "not balanced", "check the capital letters" or "this element is diatomic".';
 $string['speciesweight'] = 'Share of the mark for the right products';
 $string['speciesweight_help'] = 'The rest of the mark is for the coefficients. Coefficients only earn credit once every product is right.';
+$string['typeformula'] = 'Name to formula (students type the formula)';
+$string['typename'] = 'Formula to name (students type the name)';
 $string['yields'] = 'yields';

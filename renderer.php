@@ -36,6 +36,10 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
         $response = $qa->get_last_qt_data();
         $chem = fn(string $t) => $question->format_text(s($t), FORMAT_HTML, $qa, 'question', 'questiontext', $question->id);
 
+        if ($question->is_naming()) {
+            return $this->naming_controls($qa, $options, $question, $response, $chem);
+        }
+
         // One substance, with its coefficient box when it has one.
         $term = function (string $field, string $formula, bool $box) use ($qa, $options, $response, $chem) {
             $bit = '';
@@ -96,6 +100,57 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
         $out .= html_writer::div($line, 'qtype_chemanswer_equation');
         $out .= html_writer::div(
             get_string($instructions, 'qtype_chemanswer'),
+            'qtype_chemanswer_instructions form-text text-muted'
+        );
+        $out .= html_writer::end_tag('div');
+        if ($qa->get_state() == question_state::$invalid) {
+            $out .= html_writer::div($question->get_validation_error($response), 'validationerror');
+        }
+        return $out;
+    }
+
+    /**
+     * A naming question: the given name or formula, and one box.
+     *
+     * @param question_attempt $qa
+     * @param question_display_options $options
+     * @param qtype_chemanswer_question $question
+     * @param array $response
+     * @param callable $chem shows plain-text chemistry through the filters
+     * @return string
+     */
+    protected function naming_controls(
+        question_attempt $qa,
+        question_display_options $options,
+        qtype_chemanswer_question $question,
+        array $response,
+        callable $chem
+    ): string {
+        $formula = (int)$question->balance === qtype_chemanswer_question::TYPE_FORMULA;
+        [$given] = $question->get_given_and_answer();
+        $name = $qa->get_qt_field_name('answer');
+        $attr = ['type' => 'text', 'name' => $name, 'id' => $name, 'value' => $response['answer'] ?? '', 'size' => 30,
+            'autocomplete' => 'off', 'autocapitalize' => 'off', 'autocorrect' => 'off', 'spellcheck' => 'false',
+            'class' => 'form-control d-inline-block qtype_chemanswer_products',
+            'aria-label' => get_string($formula ? 'formulafor' : 'namefor', 'qtype_chemanswer', $given)];
+        if ($options->readonly) {
+            $attr['readonly'] = 'readonly';
+        }
+        $image = '';
+        if ($options->correctness && $question->is_complete_response($response)) {
+            $fraction = $question->grade_details($response)['fraction'];
+            $attr['class'] .= ' ' . $this->feedback_class($fraction);
+            $image = $this->feedback_image($fraction);
+        }
+        $out = html_writer::tag('div', $question->format_questiontext($qa), ['class' => 'qtext']);
+        $out .= html_writer::start_tag('div', ['class' => 'ablock']);
+        $out .= html_writer::div(
+            html_writer::tag('strong', $chem($given) . ':', ['class' => 'qtype_chemanswer_given'])
+                . html_writer::empty_tag('input', $attr) . $image,
+            'qtype_chemanswer_equation'
+        );
+        $out .= html_writer::div(
+            get_string($formula ? 'instructionsformula' : 'instructionsname', 'qtype_chemanswer'),
             'qtype_chemanswer_instructions form-text text-muted'
         );
         $out .= html_writer::end_tag('div');
@@ -169,6 +224,10 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
     public function correct_response(question_attempt $qa) {
         /** @var qtype_chemanswer_question $question */
         $question = $qa->get_question();
+        if ($question->is_naming()) {
+            $answer = $question->get_given_and_answer()[1];
+            return get_string('correctansweris', 'qtype_chemanswer', format_text(s($answer), FORMAT_HTML, ['para' => false]));
+        }
         $text = $question->format_text(
             s($question->get_right_answer_summary()),
             FORMAT_HTML,

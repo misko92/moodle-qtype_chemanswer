@@ -26,9 +26,11 @@
 require_once(__DIR__ . '/../classes/local/parse_exception.php');
 require_once(__DIR__ . '/../classes/local/parser.php');
 require_once(__DIR__ . '/../classes/local/grader.php');
+require_once(__DIR__ . '/../classes/local/namer.php');
 
 use qtype_chemanswer\local\parser;
 use qtype_chemanswer\local\grader;
+use qtype_chemanswer\local\namer;
 use qtype_chemanswer\local\parse_exception;
 
 $pass = 0;
@@ -172,6 +174,37 @@ $check('Al(OH)2 is +1', grader::ionic_charge('Al(OH)2'), 1);
 $check('(NH4)2SO4 neutral', grader::ionic_charge('(NH4)2SO4'), 0);
 $check('FeCl2 cannot be told', grader::ionic_charge('FeCl2'), null);
 $check('Mg3N2 neutral', grader::ionic_charge('Mg3N2'), 0);
+
+// Naming, both ways: pair, f(ormula) or n(ame), typed, wanted codes (none = right).
+$naming = [
+    ['BaBr2 = barium bromide', 'f', 'Ba Br2', []], ['BaBr2 = barium bromide', 'f', 'BaBr₂', []],
+    ['BaBr2 = barium bromide', 'f', 'babr2', ['case_error']], ['CoS = cobalt(II) sulfide', 'f', 'CO S', ['case_error']],
+    ['BaBr2 = barium bromide', 'f', 'BaBr', ['formula_charges']], ['BaBr2 = barium bromide', 'f', 'Ba2Br4', ['formula_simplest']],
+    ['BaBr2 = barium bromide', 'f', '2BaBr2', ['formula_coefficient']], ['BaBr2 = barium bromide', 'f', 'BaCl2', ['formula_wrong']],
+    ['Ba(OH)2 = barium hydroxide', 'f', 'BaOH2', ['missing_parentheses']],
+    ['FeCl3 = iron(III) chloride', 'f', 'FeCl2', ['formula_charges']], ['Na2O2 = sodium peroxide', 'f', 'NaO', ['formula_wrong']],
+    ['BaBr2 = barium bromide', 'n', ' Barium  Bromide', []], ['FeCl3 = iron(III) chloride', 'n', 'Iron (iii) chloride', []],
+    ['Na2SO4 = sodium sulfate', 'n', 'sodium sulphate', []], ['BaBr2 = barium bromide', 'n', 'barium bromine', ['name_ide']],
+    ['BaBr2 = barium bromide', 'n', 'bariumbromide', ['name_space']],
+    ['BaBr2 = barium bromide', 'n', 'barium dibromide', ['name_no_prefix']],
+    ['BaBr2 = barium bromide', 'n', 'barium(II) bromide', ['name_no_roman']],
+    ['BaBr2 = barium bromide', 'n', 'bairum bromide', ['name_spelling']],
+    ['BaBr2 = barium bromide', 'n', 'calcium chloride', ['name_first_word', 'name_last_word']],
+    ['FeCl3 = iron(III) chloride', 'n', 'iron chloride', ['name_needs_roman']],
+    ['FeCl3 = iron(III) chloride', 'n', 'iron(3) chloride', ['name_needs_roman']],
+    ['FeCl3 = iron(III) chloride', 'n', 'iron(II) chloride', ['name_wrong_roman']],
+    ['FeCl3 = iron(III) chloride', 'n', 'iron III chloride', ['name_roman_brackets']],
+    ['Na2SO4 = sodium sulfate', 'n', 'sodium sulfite', ['name_last_word']],
+    ['P2O5 = diphosphorus pentoxide', 'n', 'diphosphorus tetroxide', ['name_prefix']],
+];
+foreach ($naming as [$pair, $way, $typed, $want]) {
+    $r = $way === 'f' ? (new namer($pair))->grade_formula($typed) : (new namer($pair))->grade_name($typed);
+    $check("$pair: $typed", [$r['fraction'], $codes($r)], [$want ? 0.0 : 1.0, $want]);
+}
+$wrong = new namer('BaBr = barium bromide');
+$check('naming key with a wrong formula', array_column($wrong->problems(), 'code'), ['key_formula_charges']);
+$check('naming key with peroxide', (new namer('Na2O2 = sodium peroxide'))->problems(), []);
+$check('naming key without =', $err(fn() => new namer('BaBr2')), 'pair');
 
 echo "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

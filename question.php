@@ -23,6 +23,7 @@
  */
 
 use qtype_chemanswer\local\grader;
+use qtype_chemanswer\local\namer;
 use qtype_chemanswer\local\parser;
 
 /**
@@ -31,6 +32,7 @@ use qtype_chemanswer\local\parser;
  * Response fields: r0, r1, ... (coefficients typed for the reactants, in the key's order, blank = 1)
  * and products (the whole product side as typed, e.g. "CaSO4 + 2 H2O", products in any order).
  * When only the coefficients are typed there is no products field, but p0, p1, ... (product coefficients, blank = 1).
+ * Naming questions have one field: answer.
  *
  * @copyright  2026 Lukasz Miskowicz
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -39,10 +41,16 @@ class qtype_chemanswer_question extends question_graded_automatically {
     /** @var int Value of $balance: the whole equation is shown and only the coefficients are typed. */
     const COEFFICIENTS_ONLY = 2;
 
+    /** @var int Value of $balance: the name is given and its formula is typed. */
+    const TYPE_FORMULA = 3;
+
+    /** @var int Value of $balance: the formula is given and its name is typed. */
+    const TYPE_NAME = 4;
+
     /** @var string The full key, e.g. "H2SO4 + Ca(OH)2 → CaSO4 + 2 H2O" or "Ag + HCl → NR". */
     public $keyequation;
 
-    /** @var int 1 = products and coefficients, 0 = products only, 2 = coefficients only (the products are shown). */
+    /** @var int 1 = products and coefficients, 0 = products only, 2 = coefficients only, 3 = formula from name, 4 = name from formula. */
     public $balance = 1;
 
     /** @var float Share of the mark for the right products. */
@@ -175,7 +183,36 @@ class qtype_chemanswer_question extends question_graded_automatically {
      * @return bool
      */
     public function has_reactant_boxes(): bool {
-        return $this->balance && !$this->get_key()['nr'];
+        return $this->balance && !$this->is_naming() && !$this->get_key()['nr'];
+    }
+
+    /**
+     * Is this a naming question (a name to a formula, or a formula to a name)?
+     *
+     * @return bool
+     */
+    public function is_naming(): bool {
+        return in_array((int)$this->balance, [self::TYPE_FORMULA, self::TYPE_NAME], true);
+    }
+
+    /**
+     * The compound of this attempt's version, for naming questions.
+     *
+     * @return namer
+     */
+    public function get_compound(): namer {
+        return new namer($this->get_version()['equation']);
+    }
+
+    /**
+     * What a naming question shows and what is typed for it.
+     *
+     * @return string[] [given, right answer]
+     */
+    public function get_given_and_answer(): array {
+        $compound = $this->get_compound();
+        $pair = [$compound->names[0], $compound->formulas[0]];
+        return (int)$this->balance === self::TYPE_FORMULA ? $pair : array_reverse($pair);
     }
 
     /**
@@ -225,6 +262,11 @@ class qtype_chemanswer_question extends question_graded_automatically {
      * @return array ['fraction' => 0..1, 'codes' => [...], 'spots' => [...]]
      */
     public function grade_details(array $response): array {
+        if ($this->is_naming()) {
+            $typed = (string)($response['answer'] ?? '');
+            $compound = $this->get_compound();
+            return (int)$this->balance === self::TYPE_FORMULA ? $compound->grade_formula($typed) : $compound->grade_name($typed);
+        }
         $reactants = [];
         if ($this->has_reactant_boxes()) {
             foreach (array_keys($this->get_reactants()) as $i) {
@@ -240,6 +282,9 @@ class qtype_chemanswer_question extends question_graded_automatically {
 
     #[\Override]
     public function get_expected_data() {
+        if ($this->is_naming()) {
+            return ['answer' => PARAM_RAW_TRIMMED];
+        }
         $data = [];
         if ($this->is_coefficients_only()) {
             foreach (array_keys($this->get_products()) as $i) {
@@ -258,6 +303,9 @@ class qtype_chemanswer_question extends question_graded_automatically {
 
     #[\Override]
     public function is_complete_response(array $response) {
+        if ($this->is_naming()) {
+            return trim((string)($response['answer'] ?? '')) !== '';
+        }
         if ($this->is_coefficients_only()) {
             // Blank means 1, so one typed coefficient is enough; with none, the question was not answered.
             foreach (array_keys($this->get_expected_data()) as $field) {
@@ -280,6 +328,9 @@ class qtype_chemanswer_question extends question_graded_automatically {
         if ($this->is_complete_response($response)) {
             return '';
         }
+        if ($this->is_naming()) {
+            return get_string('pleasetypeanswer', 'qtype_chemanswer');
+        }
         return get_string($this->is_coefficients_only() ? 'pleasetypecoefficients' : 'pleasetypeproducts', 'qtype_chemanswer');
     }
 
@@ -301,6 +352,9 @@ class qtype_chemanswer_question extends question_graded_automatically {
 
     #[\Override]
     public function get_correct_response() {
+        if ($this->is_naming()) {
+            return ['answer' => $this->get_given_and_answer()[1]];
+        }
         $key = $this->get_key();
         $out = [];
         if ($this->has_reactant_boxes()) {
@@ -339,6 +393,9 @@ class qtype_chemanswer_question extends question_graded_automatically {
      * @return string
      */
     public function equation_text(array $response): string {
+        if ($this->is_naming()) {
+            return $this->get_given_and_answer()[0] . ': ' . trim((string)($response['answer'] ?? ''));
+        }
         $left = [];
         foreach ($this->get_reactants() as $i => $f) {
             $c = $this->has_reactant_boxes() ? trim((string)($response['r' . $i] ?? '')) : '';
@@ -387,12 +444,19 @@ class qtype_chemanswer_question extends question_graded_automatically {
     /**
      * Fills in {reactants}, {products}, {equation} and {note} for this attempt's version.
      *
+     * Naming questions have {name}, {formula} and {note}.
+     *
      * @param string $text
      * @return string
      */
     public function fill_placeholders(string $text): string {
         if (strpos($text, '{') === false) {
             return $text;
+        }
+        if ($this->is_naming()) {
+            $compound = $this->get_compound();
+            $values = [s($compound->names[0]), s($compound->formulas[0]), $this->get_version()['note']];
+            return str_replace(['{name}', '{formula}', '{note}'], $values, $text);
         }
         $key = $this->get_key();
         $reactants = implode(' + ', $this->get_reactants());

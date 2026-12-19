@@ -23,6 +23,7 @@
  */
 
 use qtype_chemanswer\local\grader;
+use qtype_chemanswer\local\namer;
 use qtype_chemanswer\local\parse_exception;
 use qtype_chemanswer\local\parser;
 
@@ -51,6 +52,8 @@ class qtype_chemanswer_edit_form extends question_edit_form {
             1 => get_string('balanceyes', 'qtype_chemanswer'),
             0 => get_string('balanceno', 'qtype_chemanswer'),
             qtype_chemanswer_question::COEFFICIENTS_ONLY => get_string('balanceonly', 'qtype_chemanswer'),
+            qtype_chemanswer_question::TYPE_FORMULA => get_string('typeformula', 'qtype_chemanswer'),
+            qtype_chemanswer_question::TYPE_NAME => get_string('typename', 'qtype_chemanswer'),
         ]);
         $mform->setDefault('balance', $this->get_default_value('balance', 1));
         $mform->addHelpButton('balance', 'balance', 'qtype_chemanswer');
@@ -68,7 +71,7 @@ class qtype_chemanswer_edit_form extends question_edit_form {
         $mform->addElement('select', 'notlowestcredit', get_string('notlowestcredit', 'qtype_chemanswer'), $credit);
         $mform->setDefault('notlowestcredit', $this->get_default_value('notlowestcredit', '0.5'));
         $mform->addHelpButton('notlowestcredit', 'notlowestcredit', 'qtype_chemanswer');
-        $mform->hideIf('notlowestcredit', 'balance', 'eq', 0);
+        $mform->hideIf('notlowestcredit', 'balance', 'in', [0, 3, 4]);
 
         $mform->addElement('selectyesno', 'showhints', get_string('showhints', 'qtype_chemanswer'));
         $mform->setDefault('showhints', $this->get_default_value('showhints', 1));
@@ -106,18 +109,26 @@ class qtype_chemanswer_edit_form extends question_edit_form {
         foreach ($versions as $i => $v) {
             $problems = [];
             try {
-                $grader = new grader($v['equation'], ['balance' => !empty($data['balance'])]);
-                $problems = array_map(fn($p) => get_string($p['code'], 'qtype_chemanswer'), $grader->key_problems());
-                if ((int)($data['balance'] ?? 1) === qtype_chemanswer_question::COEFFICIENTS_ONLY) {
-                    $arrowparts = explode('→', parser::tidy($v['equation']));
-                    if (count(grader::alternatives($v['equation'])) > 1 || grader::is_nr($arrowparts[1] ?? '')) {
-                        $problems[] = get_string('key_coefficients_one', 'qtype_chemanswer');
-                    } else if ($grader->key_all_ones()) {
-                        $problems[] = get_string('key_all_ones', 'qtype_chemanswer');
+                if ((int)($data['balance'] ?? 1) >= qtype_chemanswer_question::TYPE_FORMULA) {
+                    $problems = array_map(
+                        fn($p) => get_string($p['code'], 'qtype_chemanswer'),
+                        (new namer($v['equation']))->problems()
+                    );
+                } else {
+                    $grader = new grader($v['equation'], ['balance' => !empty($data['balance'])]);
+                    $problems = array_map(fn($p) => get_string($p['code'], 'qtype_chemanswer'), $grader->key_problems());
+                    if ((int)($data['balance'] ?? 1) === qtype_chemanswer_question::COEFFICIENTS_ONLY) {
+                        $arrowparts = explode('→', parser::tidy($v['equation']));
+                        if (count(grader::alternatives($v['equation'])) > 1 || grader::is_nr($arrowparts[1] ?? '')) {
+                            $problems[] = get_string('key_coefficients_one', 'qtype_chemanswer');
+                        } else if ($grader->key_all_ones()) {
+                            $problems[] = get_string('key_all_ones', 'qtype_chemanswer');
+                        }
                     }
                 }
             } catch (parse_exception $e) {
-                $problems[] = get_string('key_unreadable', 'qtype_chemanswer', s($e->getMessage()));
+                $problems[] = $e->errorcode === 'pair' ? get_string('key_pair', 'qtype_chemanswer')
+                    : get_string('key_unreadable', 'qtype_chemanswer', s($e->getMessage()));
             }
             $flat = preg_replace('/\s+/', '', $v['equation']);
             if (isset($seen[$flat])) {
