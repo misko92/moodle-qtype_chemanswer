@@ -206,6 +206,7 @@ $naming = [
     ['KClO = potassium hypochlorite', 'n', 'potassium chlorite', ['name_last_word']],
     ['SO4^2- = sulfate', 'f', 'SO4^2-', []],
     ['SO4^2- = sulfate', 'f', 'SO₄²⁻', []], ['NH4^+ = ammonium', 'f', 'NH₄⁺', []], ['NH4^+ = ammonium', 'f', 'NH4^+1', []],
+    ['SO4^2- = sulfate', 'f', 'SO4^2', ['ions_sign']],
     ['SO4^2- = sulfate', 'f', 'SO42-', ['ions_caret']],
     ['SO4^2- = sulfate', 'f', 'SO4 2-', ['ions_caret']],
     ['SO4^2- = sulfate', 'f', 'SO4^-2', []],
@@ -379,6 +380,8 @@ foreach ($right as $compound => $answers) {
 $wrong = [
     ['CaCl2', 'Ca2+ + 2Cl-', 0.0, ['ions_caret']], ['CaCl2', 'Ca+2 + 2Cl-1', 0.0, ['ions_caret']],
     ['CaCl2', 'Ca2++2Cl-', 0.0, ['ions_caret']], ['CaCl2', 'Ca^2+ + 2Cl-', 0.25, ['ions_caret']],
+    ['CaCl2', 'Ca^2 + 2Cl^1', 0.0, ['ions_sign']], ['CaCl2', 'Ca^2 + 2Cl^-', 0.0, ['ions_sign']],
+    ['CaCl2', 'Ca^2 + + 2Cl^-', 1.0, []],
     ['Al2(SO4)3', '2Al3+ + 3SO42-', 0.0, ['ions_caret']], ['KNO3', 'K+ + NO3-', 0.0, ['ions_caret']],
     ['CaCl2', 'Ca^2+ + Cl^-', 0.5, ['ions_coefficient']], ['CaCl2', '2Ca^2+ + 4Cl^-', 0.75, ['ions_multiple']],
     ['CaCl2', 'Ca^2+ + Cl^2-', 0.25, ['ions_charge']], ['CaCl2', 'Ca^2+ + Cl2^-', 0.25, ['ions_subscript']],
@@ -434,6 +437,8 @@ $data = [
     [$weak, 'H^+ + OH^- -> H2O', 0.25, ['net_weak', 'net_missing_right']],
     [$copper, 'Cu + 2Ag^+ -> Cu^2+ + 2Ag', 1.0, []], [$copper, 'Cu + Ag^+ -> Cu^2+ + Ag', 0.5, ['net_charge']],
     [$copper, 'Cu + 2Ag^+ -> Cu + 2Ag', 0.375, ['ions_no_charge']],
+    [$copper, 'Cu + Ag^1 --> Cu^2 + Ag', 0.0, ['ions_sign']], [$copper, 'Cu + 2Ag^+ -> Cu^2 + 2Ag', 0.0, ['ions_sign']],
+    [$copper, 'Cu + 2Ag^+ -> 2Ag + Cu^2', 0.0, ['ions_sign']], [$copper, 'Cu + 2 Ag^1 + -> 2Ag + Cu^2 +', 1.0, []],
     [$sodium, '2Na + 2H2O -> 2Na^+ + 2OH^- + H2', 1.0, []], [$sodium, '2Na + 2H2O -> 2Na^+ + 2OH^- + H', 0.4, ['net_diatomic']],
     [$gas, '2H^+ + CO3^2- -> CO2 + H2O', 1.0, []], [$gas, '2H^+ + CO3^2- -> H2CO3', 0.25, ['net_carbonic', 'net_missing_right']],
 ];

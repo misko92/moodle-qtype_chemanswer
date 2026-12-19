@@ -56,6 +56,17 @@ class parser {
     }
 
     /**
+     * The first ion whose charge has a number but no sign, as in "Cu^2 + Ag".
+     *
+     * @param string $typed the text as it was typed, with its spaces
+     * @return string "Cu^2", or '' if there is none
+     */
+    public static function unsigned(string $typed): string {
+        $pattern = '/(?!\d)[A-Za-z0-9()_]+\s*\^\s*(\(\d+\)|\d+)(?=\s+(?![+-](\s*[+→]|\s*-+>|\s*$))|→|=|\((aq|s|l|g)\)|$)/u';
+        return preg_match($pattern, trim(self::superscripts($typed)), $m) ? str_replace(' ', '', $m[0]) : '';
+    }
+
+    /**
      * Puts a caret in front of real superscripts, as in SO4²⁻, so that they count as a charge typed after a caret.
      *
      * @param string $s

@@ -109,6 +109,9 @@ class dissociation {
             if ($cased !== $text && ($this->best($cased)['fraction'] ?? 0) >= 1) {
                 return ['fraction' => 0.0, 'codes' => [['code' => 'case_error', 'a' => ['input' => trim($typed)]]], 'spots' => []];
             }
+            if ($best === null && ($ion = parser::unsigned($typed)) !== '') {
+                return ['fraction' => 0.0, 'codes' => [['code' => 'ions_sign', 'a' => ['input' => $ion]]], 'spots' => []];
+            }
             if (($this->best($text, false)['fraction'] ?? 0) >= 1) {
                 return ['fraction' => $best['fraction'] ?? 0.0, 'codes' => [['code' => 'ions_plus', 'a' => []]], 'spots' => []];
             }

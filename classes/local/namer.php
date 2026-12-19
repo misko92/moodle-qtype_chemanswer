@@ -155,6 +155,9 @@ class namer {
             if (in_array($clean, str_replace('^', '', $ways), true)) {
                 return self::wrong('ions_caret', []);
             }
+            if (preg_match('/^' . preg_quote($base, '/') . '\^\(?\d+\)?$/', $clean)) {
+                return self::wrong('ions_sign', ['input' => $clean]);
+            }
             $wrongcase = $wrongcase || in_array(strtolower($clean), array_map('strtolower', $ways), true);
             if ($clean === $base) {
                 $code = 'ion_charge_missing';

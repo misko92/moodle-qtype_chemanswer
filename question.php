@@ -452,7 +452,7 @@ class qtype_chemanswer_question extends question_graded_automatically {
     }
 
     /**
-     * Something the student should still fix before the end: a charge without a caret, or an equation without an arrow.
+     * Something the student should still fix before the end: a charge without a caret or a sign, or an equation without an arrow.
      *
      * @param array $response
      * @return string the name of the language string that says so, or ''
@@ -464,6 +464,9 @@ class qtype_chemanswer_question extends question_graded_automatically {
         $codes = array_column($this->grade_details($response)['codes'], 'code');
         if (in_array('ions_caret', $codes, true)) {
             return 'pleasetypecaret';
+        }
+        if (in_array('ions_sign', $codes, true)) {
+            return 'pleasetypesign';
         }
         return in_array('net_arrow', $codes, true) ? 'pleasetypearrow' : '';
     }

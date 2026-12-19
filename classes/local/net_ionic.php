@@ -109,10 +109,10 @@ class net_ionic {
         if (count($sides) !== 2 || $sides[0] === '' || $sides[1] === '') {
             return self::wrong(count($sides) > 2 ? 'net_two_arrows' : 'net_arrow', []);
         }
-        $result = $this->best($sides);
+        $result = $this->best($sides, $typed);
         if ($result['fraction'] < 1) {
             $cased = $this->fix_case($text);
-            if ($cased !== $text && $this->best(explode('→', $cased))['fraction'] >= 1) {
+            if ($cased !== $text && $this->best(explode('→', $cased), $typed)['fraction'] >= 1) {
                 return self::wrong('case_error', ['input' => trim($typed)]);
             }
         }
@@ -159,14 +159,17 @@ class net_ionic {
      * The result for the best reading, compared with every accepted equation.
      *
      * @param string[] $sides the text of the left and the right side
+     * @param string $typed the whole answer as it was typed
      * @return array see grade()
      */
-    protected function best(array $sides): array {
+    protected function best(array $sides, string $typed): array {
         $read = [];
         foreach (self::SIDES as $i => $side) {
             $read[$side] = ion_reader::readings($sides[$i], true, 'aq|s|l|g');
             if (!$read[$side]) {
-                return self::wrong('net_unreadable', ['input' => $sides[$i]]);
+                $ion = parser::unsigned($typed);
+                return $ion === '' ? self::wrong('net_unreadable', ['input' => $sides[$i]])
+                    : self::wrong('ions_sign', ['input' => $ion]);
             }
         }
         $best = null;
