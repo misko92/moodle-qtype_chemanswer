@@ -64,6 +64,7 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
             $parts[] = $term('r' . $i, $formula, $question->has_reactant_boxes());
         }
 
+        $tools = '';
         $feedbackclass = '';
         $feedbackimg = '';
         if ($options->correctness && $question->is_gradable_response($response)) {
@@ -89,6 +90,10 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
                 $attr['readonly'] = 'readonly';
             }
             $products = html_writer::empty_tag('input', $attr);
+            if (!$options->readonly) {
+                $ions = str_contains($question->key_products_text(), '^');
+                $tools = $this->input_tools($name, $ions ? ['^', '+', '-', '(', ')'] : ['+', '(', ')']);
+            }
             $instructions = $question->has_reactant_boxes() ? 'instructionsbalance' : 'instructionsproducts';
         }
         $line = implode($plus, $parts)
@@ -97,7 +102,7 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
 
         $out = html_writer::tag('div', $question->format_questiontext($qa), ['class' => 'qtext']);
         $out .= html_writer::start_tag('div', ['class' => 'ablock']);
-        $out .= html_writer::div($line, 'qtype_chemanswer_equation');
+        $out .= html_writer::div($line, 'qtype_chemanswer_equation') . $tools;
         $out .= html_writer::div(
             get_string($instructions, 'qtype_chemanswer'),
             'qtype_chemanswer_instructions form-text text-muted'
@@ -107,6 +112,71 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
             $out .= html_writer::div($question->get_validation_error($response), 'validationerror');
         }
         return $out;
+    }
+
+    /**
+     * Buttons for symbols that are hard to find on a tablet, and a line that shows the typed chemistry with subscripts.
+     *
+     * They stay hidden without JavaScript.
+     *
+     * @param string $id id of the box
+     * @param string[] $keys the symbols
+     * @param string $mode "formula" or "configuration"
+     * @return string
+     */
+    protected function input_tools(string $id, array $keys, string $mode = 'formula'): string {
+        $buttons = '';
+        foreach ($keys as $key) {
+            // The keyboard types the same symbols, so the Tab key skips the buttons.
+            $buttons .= html_writer::tag('button', $key === '-' ? '−' : $key, ['type' => 'button', 'data-key' => $key,
+                'class' => 'btn btn-outline-secondary qtype_chemanswer_key', 'tabindex' => '-1',
+                'aria-label' => get_string('typesymbol', 'qtype_chemanswer', $key)]);
+        }
+        if ($buttons !== '') {
+            $buttons = html_writer::div($buttons, 'qtype_chemanswer_keys', ['role' => 'group',
+                'aria-label' => get_string('symbols', 'qtype_chemanswer')]);
+        }
+        $typed = html_writer::div(
+            get_string('youtyped', 'qtype_chemanswer') . ' ' . html_writer::span('', '', ['data-region' => 'text']),
+            'qtype_chemanswer_typed',
+            ['data-region' => 'typed', 'aria-hidden' => 'true', 'hidden' => 'hidden']
+        );
+        $this->page->requires->js_call_amd('qtype_chemanswer/input', 'init', [$id]);
+        return html_writer::div(
+            $typed . $buttons,
+            'qtype_chemanswer_tools',
+            ['id' => $id . '_tools', 'data-mode' => $mode, 'hidden' => 'hidden']
+        );
+    }
+
+    /**
+     * The buttons for a question with one box.
+     *
+     * @param qtype_chemanswer_question $question
+     * @return string[]|null null if the answer is a name
+     */
+    protected function single_box_keys(qtype_chemanswer_question $question): ?array {
+        if ($question->is_net_ionic()) {
+            return ['^', '+', '-', '→'];
+        }
+        if ($question->is_dissociation()) {
+            return ['^', '+', '-'];
+        }
+        if ($question->is_composition()) {
+            return [];
+        }
+        if ($question->is_configuration()) {
+            return match ((int)$question->balance) {
+                qtype_chemanswer_question::ELEMENT => null,
+                qtype_chemanswer_question::NOBLE_GAS => ['[', ']'],
+                default => [],
+            };
+        }
+        if ((int)$question->balance !== qtype_chemanswer_question::TYPE_FORMULA) {
+            return null;
+        }
+        $compound = $question->get_compound();
+        return $compound->is_ion() ? ['^', '+', '-'] : ($compound->is_hydrate() ? ['(', ')', '·'] : ['(', ')']);
     }
 
     /**
@@ -175,6 +245,10 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
                 . html_writer::empty_tag('input', $attr) . $image,
             'qtype_chemanswer_equation'
         );
+        $keys = $this->single_box_keys($question);
+        if (!$options->readonly && $keys !== null) {
+            $out .= $this->input_tools($name, $keys, $question->is_configuration() ? 'configuration' : 'formula');
+        }
         $out .= html_writer::div(
             get_string($instructions, 'qtype_chemanswer'),
             'qtype_chemanswer_instructions form-text text-muted'
@@ -266,5 +340,68 @@ class qtype_chemanswer_renderer extends qtype_with_combined_feedback_renderer {
             $question->id
         );
         return get_string('correctansweris', 'qtype_chemanswer', $text);
+    }
+
+    /**
+     * The choices above the report of wrong answers.
+     *
+     * @param moodle_url $url the page
+     * @param string[] $quizzes names by id
+     * @param int $quizid the chosen one, 0 for all
+     * @param bool $previews are previews counted?
+     * @return string
+     */
+    public function wrong_answers_filter(moodle_url $url, array $quizzes, int $quizid, bool $previews): string {
+        $select = new single_select(
+            new moodle_url($url, ['quiz' => null]),
+            'quiz',
+            [0 => get_string('allquizzes', 'qtype_chemanswer')] + $quizzes,
+            $quizid,
+            null
+        );
+        $select->set_label(get_string('modulename', 'quiz'));
+        $link = html_writer::link(
+            new moodle_url($url, ['previews' => $previews ? 0 : 1]),
+            get_string($previews ? 'previewsleaveout' : 'previewsinclude', 'qtype_chemanswer')
+        );
+        return html_writer::tag('p', get_string('wronganswers_desc', 'qtype_chemanswer'))
+            . html_writer::div($this->output->render($select), 'mb-2') . html_writer::tag('p', $link);
+    }
+
+    /**
+     * The table of the report of wrong answers.
+     *
+     * @param array[] $rows see \qtype_chemanswer\local\wrong_answers::rows()
+     * @param context $context
+     * @return string
+     */
+    public function wrong_answers_table(array $rows, context $context): string {
+        if (!$rows) {
+            return $this->output->notification(get_string('wronganswersnone', 'qtype_chemanswer'), 'info', false);
+        }
+        $show = fn(string $html) => format_text($html, FORMAT_HTML, ['context' => $context, 'para' => false]);
+        $table = new html_table();
+        $table->attributes['class'] = 'generaltable';
+        $table->head = [get_string('question'), get_string('studentstyped', 'qtype_chemanswer'),
+            get_string('howoften', 'qtype_chemanswer'), get_string('markcolumn', 'qtype_chemanswer'),
+            get_string('hintcolumn', 'qtype_chemanswer'), get_string('correctanswer', 'qtype_chemanswer')];
+        $table->align = ['left', 'left', 'center', 'center', 'left', 'left'];
+        foreach ($rows as $row) {
+            $question = \qtype_chemanswer\local\wrong_answers::question($row);
+            $response = \qtype_chemanswer\local\wrong_answers::response($row['attemptid']);
+            $hints = $this->hint_lines($question->grade_details($response)['codes']);
+            // Only the first paragraph: what comes after it explains how to type.
+            $text = preg_replace('~</p>.*$~s', '</p>', $question->fill_placeholders((string)$question->questiontext));
+            $table->data[] = [
+                html_writer::div(s($question->name), 'small text-muted')
+                    . format_text($text, $question->questiontextformat, ['context' => $context]),
+                html_writer::tag('code', s($row['typed'])),
+                get_string('timesof', 'qtype_chemanswer', ['times' => $row['times'], 'answered' => $row['answered']]),
+                format_float($row['fraction'], 2),
+                $show(implode('<br>', $hints)),
+                $show(s($row['rightanswer'])),
+            ];
+        }
+        return html_writer::div(html_writer::table($table), 'table-responsive');
     }
 }

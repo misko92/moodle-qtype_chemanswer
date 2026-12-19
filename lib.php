@@ -39,3 +39,27 @@ function qtype_chemanswer_pluginfile($course, $cm, $context, $filearea, $args, $
     require_once($CFG->libdir . '/questionlib.php');
     question_pluginfile($course, $context, 'qtype_chemanswer', $filearea, $args, $forcedownload, $options);
 }
+
+/**
+ * Adds the report of wrong answers to the reports of a course.
+ *
+ * @param navigation_node $navigation
+ * @param stdClass $course
+ * @param context_course $context
+ */
+function qtype_chemanswer_extend_navigation_course(navigation_node $navigation, stdClass $course, context_course $context): void {
+    if (!has_capability('mod/quiz:viewreports', $context)) {
+        return;
+    }
+    $reports = $navigation->find('coursereports', navigation_node::TYPE_CONTAINER);
+    if ($reports) {
+        $reports->add(
+            get_string('wronganswers', 'qtype_chemanswer'),
+            new moodle_url('/question/type/chemanswer/report.php', ['id' => $course->id]),
+            navigation_node::TYPE_SETTING,
+            null,
+            'qtype_chemanswer_wronganswers',
+            new pix_icon('i/report', '')
+        );
+    }
+}

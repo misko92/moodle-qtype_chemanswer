@@ -591,6 +591,11 @@ class qtype_chemanswer_question extends question_graded_automatically {
     }
 
     #[\Override]
+    public function get_question_summary() {
+        return $this->html_to_text($this->fill_placeholders((string)$this->questiontext), $this->questiontextformat);
+    }
+
+    #[\Override]
     public function get_right_answer_summary() {
         $right = $this->get_correct_response();
         foreach ($right as $k => $v) {

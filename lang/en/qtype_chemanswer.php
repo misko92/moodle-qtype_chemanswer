@@ -25,6 +25,7 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['allquizzes'] = 'All quizzes';
 $string['balance'] = 'What students type';
 $string['balance_help'] = 'Balance the equation: students type a coefficient for each reactant and the coefficients in the product box, and the coefficients are graded. Products only: no reactant boxes, and only the products are graded (for "predict the products" questions). Coefficients only: the whole equation is shown, and students type a coefficient in front of every substance. Name to formula and formula to name: naming questions. Both use the same key lines, for example "BaBr2 = barium bromide".';
 $string['balanceno'] = 'Products only (no balancing)';
@@ -167,6 +168,8 @@ $string['hint_not_nr'] = 'This reaction does happen. Type its products.';
 $string['hint_should_be_nr'] = 'Check whether this reaction happens at all.';
 $string['hint_written_differently'] = '{$a->input} has the right atoms, but the formula is not written the usual way.';
 $string['hint_wrong_species'] = '{$a->input} is not one of the products.';
+$string['hintcolumn'] = 'Hint they see';
+$string['howoften'] = 'How often';
 $string['instructionsbalance'] = 'Type a coefficient in each box (leave it blank for 1), then type all the products with their coefficients, separated by + signs, in any order.';
 $string['instructionscoefficients'] = 'Type a coefficient in each box (leave it blank for 1).';
 $string['instructionsconfiguration'] = 'Type superscripts as plain numbers, for example 4f14. Spaces do not matter.';
@@ -212,6 +215,7 @@ $string['keyequation_help'] = 'One balanced equation per line, for example "H2SO
 Optional: add " | " and a note after the equation; {note} in the question text or general feedback shows it. You can also use {reactants}, {products} and {equation}, which show the chosen version. Lines starting with # are ignored.';
 $string['keyheader'] = 'Answer';
 $string['lastsublevel'] = 'Last sublevel of an electron configuration';
+$string['markcolumn'] = 'Mark (out of 1)';
 $string['molecular'] = 'Molecular formula from data';
 $string['molecularformula'] = 'Molecular formula';
 $string['namefor'] = 'Name of {$a}';
@@ -231,6 +235,8 @@ $string['pluginname_help'] = 'Students type chemistry, and it is graded as chemi
 $string['pluginnameadding'] = 'Adding a Chemistry answer question';
 $string['pluginnameediting'] = 'Editing a Chemistry answer question';
 $string['pluginnamesummary'] = 'Students complete a chemical equation: coefficients for the given reactants and the whole product side typed in one box, products in any order. Graded by the chemistry, with partial credit and hints.';
+$string['previewsinclude'] = 'Include teacher previews';
+$string['previewsleaveout'] = 'Leave out teacher previews';
 $string['privacy:metadata'] = 'The Chemistry answer question type does not store any personal data.';
 $string['productsbox'] = 'Products';
 $string['regradeissuenumversions'] = 'The new version has a different number of equations, so attempts cannot be regraded with it.';
@@ -238,6 +244,15 @@ $string['showhints'] = 'Show writing hints';
 $string['showhints_help'] = 'After an attempt, show specific hints such as "not balanced", "check the capital letters" or "this element is diatomic".';
 $string['speciesweight'] = 'Share of the mark for the right products';
 $string['speciesweight_help'] = 'The rest of the mark is for the coefficients. Coefficients only earn credit once every product is right.';
+$string['studentstyped'] = 'Students typed';
+$string['symbols'] = 'Symbols';
+$string['timesof'] = '{$a->times} of {$a->answered}';
 $string['typeformula'] = 'Name to formula (students type the formula)';
 $string['typename'] = 'Formula to name (students type the name)';
+$string['typesymbol'] = 'Type {$a}';
+$string['wronganswers'] = 'Common wrong chemistry answers';
+$string['wronganswers_desc'] = 'What students typed in Chemistry answer questions that was wrong or only partly right, the most common first. Only finished quiz attempts count.';
+$string['wronganswersmore'] = 'Only the {$a} most common answers are shown.';
+$string['wronganswersnone'] = 'There are no wrong answers yet.';
 $string['yields'] = 'yields';
+$string['youtyped'] = 'You typed:';

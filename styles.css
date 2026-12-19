@@ -29,3 +29,31 @@
 .que.chemanswer .qtype_chemanswer_hints {
     margin-bottom: 0.5em;
 }
+
+.que.chemanswer .qtype_chemanswer_tools {
+    margin: 0.5em 0;
+}
+
+.que.chemanswer .qtype_chemanswer_keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4em;
+}
+
+.que.chemanswer .qtype_chemanswer_key {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    font-size: 1.2em;
+    touch-action: manipulation;
+}
+
+.que.chemanswer .qtype_chemanswer_typed {
+    margin-bottom: 0.5em;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+.que.chemanswer .qtype_chemanswer_typed [data-region="text"] {
+    font-size: 1.15em;
+    white-space: pre-wrap;
+}

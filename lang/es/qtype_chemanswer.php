@@ -25,6 +25,7 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['allquizzes'] = 'Todos los cuestionarios';
 $string['balance'] = 'Qué escriben los estudiantes';
 $string['balance_help'] = 'Balancear la ecuación: los estudiantes escriben un coeficiente para cada reactivo y los coeficientes en la casilla de productos, y se califican los coeficientes. Solo productos: no hay casillas para los reactivos y solo se califican los productos (para preguntas de "predice los productos"). Solo coeficientes: se muestra la ecuación completa y los estudiantes escriben un coeficiente delante de cada sustancia. Del nombre a la fórmula y de la fórmula al nombre: preguntas de nomenclatura. Las dos usan las mismas líneas, por ejemplo "BaBr2 = barium bromide".';
 $string['balanceno'] = 'Solo productos (sin balancear)';
@@ -167,6 +168,8 @@ $string['hint_not_nr'] = 'Esta reacción sí ocurre. Escribe sus productos.';
 $string['hint_should_be_nr'] = 'Revisa si esta reacción ocurre.';
 $string['hint_written_differently'] = '{$a->input} tiene los átomos correctos, pero la fórmula no está escrita de la forma habitual.';
 $string['hint_wrong_species'] = '{$a->input} no es uno de los productos.';
+$string['hintcolumn'] = 'Pista que ven';
+$string['howoften'] = 'Frecuencia';
 $string['instructionsbalance'] = 'Escribe un coeficiente en cada casilla (déjala vacía para 1) y luego escribe todos los productos con sus coeficientes, separados por signos +, en cualquier orden.';
 $string['instructionscoefficients'] = 'Escribe un coeficiente en cada casilla (déjala vacía para 1).';
 $string['instructionsconfiguration'] = 'Escribe los superíndices como números normales, por ejemplo 4f14. Los espacios no importan.';
@@ -212,6 +215,7 @@ $string['keyequation_help'] = 'Una ecuación balanceada por línea, por ejemplo 
 Opcional: agrega " | " y una nota después de la ecuación; {note} en el texto de la pregunta o en la retroalimentación general la muestra. También puedes usar {reactants}, {products} y {equation}, que muestran la versión elegida. Las líneas que empiezan con # se ignoran.';
 $string['keyheader'] = 'Respuesta';
 $string['lastsublevel'] = 'Último subnivel de una configuración electrónica';
+$string['markcolumn'] = 'Puntuación (sobre 1)';
 $string['molecular'] = 'Fórmula molecular a partir de datos';
 $string['molecularformula'] = 'Fórmula molecular';
 $string['namefor'] = 'Nombre de {$a}';
@@ -231,6 +235,8 @@ $string['pluginname_help'] = 'Los estudiantes escriben química y se califica co
 $string['pluginnameadding'] = 'Agregando una pregunta de Respuesta química';
 $string['pluginnameediting'] = 'Editando una pregunta de Respuesta química';
 $string['pluginnamesummary'] = 'Los estudiantes completan una ecuación química: coeficientes para los reactivos dados y todo el lado de los productos escrito en una casilla, en cualquier orden. Se califica por la química, con crédito parcial y pistas.';
+$string['previewsinclude'] = 'Incluir las vistas previas de profesores';
+$string['previewsleaveout'] = 'No incluir las vistas previas de profesores';
 $string['privacy:metadata'] = 'El tipo de pregunta Respuesta química no guarda datos personales.';
 $string['productsbox'] = 'Productos';
 $string['regradeissuenumversions'] = 'La nueva versión tiene un número diferente de ecuaciones, así que no se pueden recalificar los intentos con ella.';
@@ -238,6 +244,15 @@ $string['showhints'] = 'Mostrar pistas de escritura';
 $string['showhints_help'] = 'Después de un intento, muestra pistas específicas como "no está balanceada", "revisa las mayúsculas" o "este elemento es diatómico".';
 $string['speciesweight'] = 'Parte de la nota por los productos correctos';
 $string['speciesweight_help'] = 'El resto de la nota es por los coeficientes. Los coeficientes solo dan crédito cuando todos los productos son correctos.';
+$string['studentstyped'] = 'Los estudiantes escribieron';
+$string['symbols'] = 'Símbolos';
+$string['timesof'] = '{$a->times} de {$a->answered}';
 $string['typeformula'] = 'Del nombre a la fórmula (los estudiantes escriben la fórmula)';
 $string['typename'] = 'De la fórmula al nombre (los estudiantes escriben el nombre)';
+$string['typesymbol'] = 'Escribir {$a}';
+$string['wronganswers'] = 'Respuestas químicas incorrectas comunes';
+$string['wronganswers_desc'] = 'Lo que los estudiantes escribieron en preguntas de respuesta química y que era incorrecto o solo en parte correcto, lo más común primero. Solo cuentan los intentos terminados.';
+$string['wronganswersmore'] = 'Solo se muestran las {$a} respuestas más comunes.';
+$string['wronganswersnone'] = 'Todavía no hay respuestas incorrectas.';
 $string['yields'] = 'produce';
+$string['youtyped'] = 'Escribiste:';

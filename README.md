@@ -16,6 +16,15 @@ A Moodle question type where students type chemistry, and it is graded as chemis
 - **Coefficients only** questions show the whole equation with a coefficient box in front of every substance. Blank still counts as 1.
 - **Naming** questions go both ways: *name to formula* shows `barium bromide` and students type `BaBr2`; *formula to name* shows `BaBr2` and students type the name. The answer is right or wrong. The charge of an ion needs a caret: `SO4^2-`.
 
+Under the box for a formula or an equation:
+
+- **Buttons** type the symbols that are hard to find on a tablet: `^`, `+`, `-`, `→`, brackets or the dot of a hydrate, depending on the question.
+- **"You typed"** shows the text with subscripts and superscripts. It doesn't correct anything (`Ca2+` shows a low 2, because the caret is missing) and never says whether the answer is right.
+
+## Report
+
+*Course > Reports > Common wrong chemistry answers* lists what students typed that was wrong or only partly right, the most common first, with the mark and the hint. It counts finished quiz attempts and shows no names. Needs `mod/quiz:viewreports`.
+
 ## Grading
 
 - Products are matched to the key in any order. A product typed twice counts once and is flagged.
@@ -43,7 +52,7 @@ If two answers are right (Fe can form Fe^2+ or Fe^3+), join the equations with `
 
 Naming questions use pairs: `BaBr2 = barium bromide`. The same lines work in both directions, so one list makes two questions. Other accepted formulas or names are joined with `or`: `HC2H3O2 or CH3COOH = acetic acid`. In the question text and general feedback, use `{name}`, `{formula}` and `{note}`.
 
-Naming also works for polyatomic ions (`SO4^2- = sulfate`; the charge may be typed as `^2-`, `2-`, `^-2` or `-2`), hydrates (`CuSO4·5H2O = copper(II) sulfate pentahydrate`; a period or a space works for the dot), acids and molecular compounds. Each has its own hints.
+Naming also works for polyatomic ions (`SO4^2- = sulfate`; the charge is typed after a caret, as `^2-` or `^-2`), hydrates (`CuSO4·5H2O = copper(II) sulfate pentahydrate`; a period or a space works for the dot), acids and molecular compounds. Each has its own hints.
 
 **Empirical and molecular formulas** are found from data. Each line has the answer and its numbers: `C2F3Cl3 = 12.82% C, 30.42% F, 56.76% Cl`, or `C4H8O2 = empirical C2H4O, 88 g/mol`. In the question text, use `{percents}`, `{empirical}` and `{molarmass}`. The elements may come in any order. Hints cover rounding a ratio like 1 : 1.5, subscripts that aren't the smallest, giving the empirical formula instead of the molecular one, and a wrong molar mass. The edit form checks that the numbers fit the answer.
 
