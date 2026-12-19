@@ -153,6 +153,7 @@ $string['hint_net_missing_left'] = 'A reactant is missing.';
 $string['hint_net_missing_right'] = 'A product is missing.';
 $string['hint_net_neutral'] = '{$a->input}: this substance has no charge here.';
 $string['hint_net_other'] = '{$a->input} does not belong on this side of the net ionic equation.';
+$string['hint_net_protons'] = '{$a->input}: check how many H^+ moved. Compare the moles of the acid and the base.';
 $string['hint_net_reversed'] = 'The equation is the wrong way around.';
 $string['hint_net_spectator'] = '{$a->input} is on both sides. It is a spectator ion, so leave it out.';
 $string['hint_net_together'] = '{$a->input}: these ions join in the reaction. Write the product as one formula.';

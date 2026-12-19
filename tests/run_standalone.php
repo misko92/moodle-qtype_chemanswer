@@ -417,7 +417,12 @@ $weak = 'HC2H3O2 + OH^- → C2H3O2^- + H2O = acetic acid and NaOH';
 $copper = 'Cu + 2 Ag^+ → Cu^2+ + 2 Ag = copper in silver nitrate';
 $sodium = '2 Na + 2 H2O → 2 Na^+ + 2 OH^- + H2 = sodium in water';
 $gas = 'CO3^2- + 2 H^+ → H2O + CO2 = sodium carbonate and nitric acid';
+$phosphate = '2 H3O^+ + PO4^3- → H2PO4^- + 2 H2O or 2 H^+ + PO4^3- → H2PO4^- = twice as much acid as phosphate';
 $data = [
+    [$phosphate, 'PO4^3- + 2H^+ -> H2PO4^-', 1.0, []], [$phosphate, 'PO4^3- + 2H3O^+ -> H2PO4^- + 2H2O', 1.0, []],
+    [$phosphate, 'PO4^3- + H3O^+ -> HPO4^2- + H2O', 0.375, ['net_protons']],
+    [$phosphate, 'PO4^3- + 2HNO3 -> H2PO4^- + 2H2O', 0.375, ['net_dissolved']],
+    [$phosphate, 'PO4^3- + 3H^+ -> H3PO4', 0.3333333, ['net_protons']],
     [$silver, 'Ag^+ + Cl^- -> AgCl', 1.0, []], [$silver, 'Cl^-+Ag^+->AgCl', 1.0, []], [$silver, 'Ag^++Cl^-->AgCl', 1.0, []],
     [$silver, 'Ag^+ + Cl^---->AgCl', 1.0, []], [$silver, 'Ag^+(aq) + Cl^-(aq) → AgCl(s)', 1.0, []],
     [$silver, 'Ag⁺ + Cl⁻ → AgCl', 1.0, []], [$silver, 'Ag^+1 + Cl^-1 = AgCl', 1.0, []], [$silver, 'Ag^+ + Cl^- => AgCl', 1.0, []],

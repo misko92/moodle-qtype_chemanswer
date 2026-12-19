@@ -33,6 +33,9 @@ class net_ionic {
     /** @var string[] The two sides. */
     const SIDES = ['left', 'right'];
 
+    /** @var string[] Strong acids: always written as ions. */
+    const STRONG_ACIDS = ['HCl', 'HBr', 'HI', 'HNO3', 'HClO4', 'H2SO4'];
+
     /** @var string What is mixed, shown to students. */
     public string $given;
 
@@ -329,6 +332,11 @@ class net_ionic {
         }
         foreach ($missing as $k) {
             $wanted = $k['formula']['atoms'];
+            // HPO4^2- instead of H2PO4^-: the same ion or molecule with another number of H^+.
+            $rest = fn($x) => array_diff_key($x, ['H' => 0]);
+            if ($side === 'right' && $rest($atoms) == $rest($wanted) && array_diff_key($wanted, ['H' => 0, 'O' => 0])) {
+                return 'net_protons';
+            }
             // A molecule, a solid or a weak acid that was split into ions.
             if ($charge !== 0 && $k['formula']['charge'] === 0 && count($wanted) > 1 && !array_diff_key($atoms, $wanted)) {
                 return $side === 'left' ? 'net_weak' : 'net_together';
@@ -346,6 +354,10 @@ class net_ionic {
         }
         if ($charge === 0 && $side === 'right' && in_array($t['formula']['norm'], ['H2CO3', 'H2SO3'], true)) {
             return 'net_carbonic';
+        }
+        $hydrogen = fn($k) => in_array($k['formula']['atoms'], [['H' => 1], ['H' => 3, 'O' => 1]]) && $k['formula']['charge'] === 1;
+        if (in_array($t['formula']['norm'], self::STRONG_ACIDS, true) && array_filter($missing, $hydrogen)) {
+            return 'net_dissolved';
         }
         if ($charge === 0 && count($atoms) > 1) {
             foreach ($missing as $k) {

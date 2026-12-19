@@ -153,6 +153,7 @@ $string['hint_net_missing_left'] = 'Falta un reactivo.';
 $string['hint_net_missing_right'] = 'Falta un producto.';
 $string['hint_net_neutral'] = '{$a->input}: esta sustancia no tiene carga aquí.';
 $string['hint_net_other'] = '{$a->input} no va en este lado de la ecuación iónica neta.';
+$string['hint_net_protons'] = '{$a->input}: revisa cuántos H^+ se transfieren. Compara los moles del ácido y de la base.';
 $string['hint_net_reversed'] = 'La ecuación está al revés.';
 $string['hint_net_spectator'] = '{$a->input} está en los dos lados. Es un ion espectador, así que no lo escribas.';
 $string['hint_net_together'] = '{$a->input}: estos iones se unen en la reacción. Escribe el producto como una sola fórmula.';
